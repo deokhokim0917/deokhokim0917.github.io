@@ -2,27 +2,28 @@
 
 Live at **https://deokhokim0917.github.io**
 
-A cozy 3D engineer's desk (three.js) with an always-visible experience list, so anyone can read
-everything without touching the 3D scene. Clicking an experience (or the glowing dot on its
-object) glides the camera to that object and opens the details.
+The landing page splits in two:
 
-## Add or edit an experience
-Everything lives in **`data.js`**. Copy one block in `items` and change:
+- **Résumé** (`resume.html`): one clean, printable page for a quick read.
+- **Play** (`index.html#play`): a tiny low-poly planet. Walk the astronaut around it; every
+  building is a chapter of my career, and the house is home base with my contact details.
+
+Built with three.js. The planet, buildings, astronaut, trees and sky are all generated in code.
+
+## Controls
+WASD / arrow keys to walk · Shift to run · Space to jump · drag to look · scroll to zoom ·
+E to open a building · click a sign (or **Places**) to walk there automatically · touch joystick on phones.
+
+## Add an experience
+Everything lives in **`data.js`**. Copy one block in `items` and edit it:
 
 | field | what it is |
 |---|---|
-| `id` | short unique name, e.g. `intern` |
-| `start` | `YYYY-MM`, used to sort newest first |
-| `title`, `org`, `when` | shown on the card |
-| `b` | bullet points |
-| `tags`, `links` | optional chips and links (`['GitHub repo','https://…']`) |
-| `model` | an object for the desk: a file in `/models` without `.glb.txt`, or `'scope'` |
-| `place` | `{x, z, ry, s}` position on the desk (x −0.9…0.9, z −0.3…0.3). Leave it out to put the object on the bookshelf. |
+| `id` | short unique name |
+| `start` | `YYYY-MM`, newest shows first |
+| `title`, `org`, `when`, `b`, `tags`, `links` | the text |
+| `building` | `lab`, `classroom`, `workshop`, `office` or `pavilion` |
+| `place` | the name on the building's sign |
 
-New 3D objects: download a free model (e.g. from polyhaven.com), compress it to `.glb`,
-base64 it into `models/NAME.glb.txt` (`base64 -w0 NAME.glb > models/NAME.glb.txt`).
-
-Tip: after editing `data.js`, bump the number in `data.js?v=3` inside `index.html` so browsers load the new file right away.
-
-## Credits
-3D models & textures: Poly Haven (CC0). Earth, Moon & stars textures: Solar System Scope (CC BY 4.0).
+A new item automatically gets its own building and path on the planet.
+After editing, bump the `?v=` number on `data.js` in `index.html` and `resume.html`.
