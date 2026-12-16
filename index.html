@@ -36,7 +36,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#07060d;color:var(--in
 .name{position:fixed;top:26px;left:0;right:0;text-align:center;z-index:6;pointer-events:none;font:600 13px Inter,sans-serif;letter-spacing:.24em;text-transform:uppercase;color:#857b6c;mix-blend-mode:difference;transition:opacity .5s}
 #choose.gone~.name{opacity:0}
 /* ---------- 3D stage ---------- */
-#stage{position:fixed;top:0;bottom:0;right:0;width:50%;transition:width .9s cubic-bezier(.2,.8,.2,1)}
+#stage{position:fixed;top:0;bottom:0;right:0;width:50%;transition:width .6s cubic-bezier(.2,.8,.2,1)}
+body:has(#right:hover) #stage:not(.full){width:55.56%}body:has(#left:hover) #stage:not(.full){width:44.44%}
 #stage.full{width:100%}
 #stage canvas{display:block;width:100%!important;height:100%!important;outline:none;touch-action:none}
 /* ---------- game UI ---------- */
@@ -194,7 +195,7 @@ planet.receiveShadow=true;planet.castShadow=true;scene.add(planet);
 const sea=new THREE.Mesh(new THREE.IcosahedronGeometry(SEA,24),new THREE.MeshStandardMaterial({color:0x48b6d8,roughness:.18,metalness:.1,transparent:true,opacity:.86,flatShading:true}));sea.receiveShadow=true;scene.add(sea);
 const atmo=new THREE.Mesh(new THREE.SphereGeometry(R*1.28,64,48),new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.BackSide,blending:THREE.AdditiveBlending,
  vertexShader:`varying vec3 vN,vV;void main(){vec4 mv=modelViewMatrix*vec4(position,1.);vN=normalize(normalMatrix*normal);vV=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}`,
- fragmentShader:`varying vec3 vN,vV;void main(){float f=pow(1.-abs(dot(vN,vV)),2.2);gl_FragColor=vec4(vec3(.45,.75,1.)*f*1.1,f);}`}));scene.add(atmo);
+ fragmentShader:`varying vec3 vN,vV;void main(){float f=pow(clamp(1.-abs(dot(normalize(vN),normalize(vV))),0.,1.),2.2);gl_FragColor=vec4(vec3(.45,.75,1.)*f*1.1,f);}`}));scene.add(atmo);
 
 /* ================= space ================= */
 {const N=2600,pos=new Float32Array(N*3),c=new Float32Array(N*3);for(let i=0;i<N;i++){const v=new V3(rnd()*2-1,rnd()*2-1,rnd()*2-1).normalize().multiplyScalar(700+rnd()*300);pos.set([v.x,v.y,v.z],i*3);const k=.6+rnd()*.4,w=rnd();c.set([k,k*(.9+w*.1),k*(.85+w*.2)],i*3)}
@@ -467,7 +468,7 @@ function frame(){requestAnimationFrame(frame);const dt=Math.min(clock.getDelta()
   camPos.lerpVectors(pvPos,playPos,k);camLook.lerpVectors(pvLook,playLook,k);camera.position.lerp(camPos,tween<1?1:1-Math.exp(-14*dt));camera.up.lerpVectors(UPY,u2,k).normalize();
   if(tween>=1)camera.position.copy(camPos)}
  else{camera.position.copy(pvPos);camLook.copy(pvLook);camera.up.set(0,1,0)}
- camera.lookAt(camLook);
+ if(!isFinite(camera.position.x+camera.position.y+camera.position.z))camera.position.copy(camPos.x===camPos.x?camPos:pvPos);camera.lookAt(camLook);
  // ---- labels ----
  const W=stage.clientWidth,H=stage.clientHeight,ox=stage.getBoundingClientRect().left;
  sites.forEach((s,i)=>{const el=labs[i];if(mode!=='play'||tween<1){el.style.opacity=0;return}const top=s.dir.clone().multiplyScalar(R+5.4);_v.copy(top).project(camera);
