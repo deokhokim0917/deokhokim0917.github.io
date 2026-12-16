@@ -12,7 +12,7 @@ Built with three.js. The planet, buildings, astronaut, trees and sky are all gen
 
 ## Controls
 WASD / arrow keys to walk · Shift to run · Space to jump · drag to look · scroll to zoom ·
-E to open a building · click a sign (or **Places**) to walk there automatically · touch joystick on phones.
+E to go inside a building (Esc or the EXIT mat to leave) · click a sign (or **Places**) to walk there automatically · touch joystick on phones.
 
 ## Add an experience
 Everything lives in **`data.js`**. Copy one block in `items` and edit it:
