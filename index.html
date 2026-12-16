@@ -402,7 +402,10 @@ $('places').innerHTML=sites.map((s,i)=>`<button data-i="${i}"><b>${esc(s.name.sp
 $('places').onclick=e=>{const b=e.target.closest('button');if(!b)return;$('places').classList.remove('on');goTo(sites[+b.dataset.i])};
 $('bplaces').onclick=()=>$('places').classList.toggle('on');
 const labs=sites.map(s=>{const el=document.createElement('div');el.className='lab';el.textContent=s.name.split(' · ')[0];el.onclick=()=>goTo(s);$('labs').appendChild(el);return el});
-function goTo(s){if(inside){leave();setTimeout(()=>{target=s},700);return}target=s;closeCard();$('help').style.opacity=0}
+let via=null;
+function wet(a,b){for(let i=1;i<20;i++){const d=a.clone().lerp(b,i/20).normalize();if(groundH(d)<SEA+.05)return true}return false}
+function route(s){const here=pl.p.clone().normalize();via=(s.id!=='about'&&wet(here,s.door))?sites[0].door.clone():null}
+function goTo(s){if(inside){leave();setTimeout(()=>{target=s;route(s)},700);return}target=s;route(s);closeCard();$('help').style.opacity=0}
 prompt.onclick=()=>{if(nearS&&!inside)enter(nearS)};
 
 /* ================= input ================= */
@@ -580,8 +583,8 @@ function frame(){requestAnimationFrame(frame);const dt=Math.min(clock.getDelta()
  if(mode==='play'){ix=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+jv.x;iz=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-jv.y}
  tangent(cam.fwd,u);const right=new V3().crossVectors(cam.fwd,u).normalize();
  let move=new V3();
- if(target){const goal=target.door.clone();const toward=tangent(goal.clone().sub(u.clone().multiplyScalar(goal.dot(u))),u);const dist=angDist(u,goal)*R;
-  if(dist<.35){pl.vel.set(0,0,0);const s=target;target=null;enter(s);pl.fwd.copy(tangent(s.dir.clone().sub(u.clone().multiplyScalar(s.dir.dot(u))),u))}else{move.copy(toward).multiplyScalar(Math.min(1,dist/1.2+.35));
+ if(target){if(via&&angDist(u,via)*R<1.2)via=null;const goal=(via||target.door).clone();const toward=tangent(goal.clone().sub(u.clone().multiplyScalar(goal.dot(u))),u);const dist=angDist(u,goal)*R;
+  if(dist<.35&&!via){pl.vel.set(0,0,0);const s=target;target=null;enter(s);pl.fwd.copy(tangent(s.dir.clone().sub(u.clone().multiplyScalar(s.dir.dot(u))),u))}else{move.copy(toward).multiplyScalar(Math.min(1,dist/1.2+.35));
    cam.fwd.lerp(toward,1-Math.exp(-1.5*dt));tangent(cam.fwd,u)}}
  else if(Math.abs(ix)+Math.abs(iz)>.05){move.addScaledVector(cam.fwd,iz).addScaledVector(right,ix);if(move.length()>1)move.normalize()}
  const run=keys.ShiftLeft||keys.ShiftRight||target?1.6:1;const speed=4.2*run;
@@ -589,11 +592,11 @@ function frame(){requestAnimationFrame(frame);const dt=Math.min(clock.getDelta()
  const sp=pl.vel.length();
  if(sp>.01){const step=pl.vel.clone().multiplyScalar(dt);const axis=new V3().crossVectors(u,step).normalize();const ang=step.length()/R;
   const before=pl.p.clone();pl.p.applyAxisAngle(axis,ang);cam.fwd.applyAxisAngle(axis,ang);pl.fwd.applyAxisAngle(axis,ang);pl.vel.applyAxisAngle(axis,ang);
-  const nu=pl.p.clone().normalize();if(groundH(nu)<SEA+.05){pl.p.copy(before);pl.vel.multiplyScalar(0)}collide();
+  const nu=pl.p.clone().normalize();if(groundH(nu)<SEA+.05&&!target){pl.p.copy(before);pl.vel.multiplyScalar(0)}collide();
   pl.fwd.lerp(tangent(pl.vel.clone(),pl.p.clone().normalize()),1-Math.exp(-12*dt))}
  const u2=up();tangent(pl.fwd,u2);tangent(cam.fwd,u2);
  // vertical
- const gh=groundH(u2);if(!pl.ground){pl.vy-=18*dt;pl.y+=pl.vy*dt;if(pl.y<=0){pl.y=0;pl.vy=0;pl.ground=true}}
+ const gh=Math.max(groundH(u2),target?SEA-.25:-1e9);if(!pl.ground){pl.vy-=18*dt;pl.y+=pl.vy*dt;if(pl.y<=0){pl.y=0;pl.vy=0;pl.ground=true}}
  pl.p.setLength(gh);
  // ---- astronaut pose ----
  placeOn(astro,u2,pl.fwd,pl.y);astro.position.copy(u2).multiplyScalar(gh+pl.y);
