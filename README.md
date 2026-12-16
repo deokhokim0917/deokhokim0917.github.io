@@ -14,6 +14,8 @@ Built with three.js. The planet, buildings, astronaut, trees and sky are all gen
 WASD / arrow keys to walk · Shift to run · Space to jump (hold it in the air for the jetpack) · click the world, then move the mouse to look (Esc frees the cursor) · V switches 1st / 3rd person · scroll to zoom ·
 E to go inside a building (Esc or the EXIT mat to leave) · click a sign (or **Places**) to walk there automatically · touch joystick on phones.
 
+**M** opens the map: fly up to orbit and click any building or landmark to travel there. Walk up to the **rover** next to the house and press **E** to drive it (W/S, A/D, E to get out). A full day/night cycle lasts six minutes.
+
 **▶ Tour** (or open `/#tour`) flies through every building with its card in about 40 seconds, for visitors who don't want to play.
 
 ## Add an experience
