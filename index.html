@@ -411,7 +411,7 @@ prompt.onclick=()=>{if(nearS&&!inside)enter(nearS)};
 /* ================= input ================= */
 addEventListener('keydown',e=>{if(mode==='preview')return;keys[e.code]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();
  if(e.code==='KeyE'||e.code==='Enter'){if(inside){openS?closeCard():openCard(inside.s)}else if(nearS)enter(nearS)}if(e.code==='Escape'){if(inside&&!openS)leave();closeCard();$('places').classList.remove('on')}
- if(e.code==='Space'&&pl.ground&&!inside){pl.vy=6.5;pl.ground=false}
+ if(e.code==='Space'&&pl.ground&&!inside){pl.vy=6.2;pl.ground=false;jumpT=0;sfxJump()}
  if(/Key[WASD]|Arrow/.test(e.code)){target=null;$('help').style.opacity=0}});
 addEventListener('keyup',e=>{keys[e.code]=false});
 let drag=null;const cv=renderer.domElement;
@@ -441,6 +441,44 @@ $('bsnd').onclick=()=>{if(!actx){actx=new (window.AudioContext||window.webkitAud
 /* ================= resize ================= */
 const ro=new ResizeObserver(()=>{const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);composer.setSize(w,h);bloom.resolution.set(w/2,h/2);camera.aspect=w/h;camera.updateProjectionMatrix()});ro.observe(stage);
 
+
+/* ================= gravity: floaty jumps, jetpack, bouncy balls ================= */
+const GRAV=7.2,FUEL=1.1;let fuel=FUEL,jetOn=false,jumpT=0,squash=0,camY=0;const _w2=new V3();
+const flames=[];{const fm=new THREE.MeshBasicMaterial({color:0xffb04a,transparent:true,opacity:.9,blending:THREE.AdditiveBlending,depthWrite:false});
+ for(let i=0;i<18;i++){const f=new THREE.Mesh(new THREE.ConeGeometry(.11,.46,10),fm.clone());f.visible=false;scene.add(f);flames.push({f,life:0,v:new V3()})}}
+let flameI=0,jetGlow=new THREE.PointLight(0xffa040,0,4,2);astro.add(jetGlow);jetGlow.position.set(0,.6,-.4);
+function jetFX(on,dt,u){jetGlow.intensity=on?3+Math.random()*1.5:Math.max(0,jetGlow.intensity-dt*20);
+ if(on){for(let k=0;k<2;k++){const p=flames[flameI++%flames.length];const back=new V3(0,0,-.32).applyQuaternion(astro.quaternion);
+  p.f.position.copy(astro.position).addScaledVector(u,.75*astro.scale.x).add(back).add(new V3(k?.1:-.1,0,0).applyQuaternion(astro.quaternion));p.v.copy(u).multiplyScalar(-3.2-Math.random()*1.5);p.life=1;p.f.visible=true;
+  p.f.quaternion.setFromUnitVectors(UPY,u.clone().negate());p.f.material.opacity=.9}}
+ for(const p of flames){if(p.life<=0){p.f.visible=false;continue}p.life-=dt*5;p.f.position.addScaledVector(p.v,dt);p.f.scale.setScalar(.6+p.life*.8);p.f.material.opacity=p.life*.9;p.f.material.color.setHSL(.05+p.life*.07,1,.45+p.life*.15).multiplyScalar(2.2)}
+ if(on&&actx&&sOn){jetHiss.gain.setTargetAtTime(.05,actx.currentTime,.03)}else if(jetHiss){jetHiss.gain.setTargetAtTime(0,actx.currentTime,.06)}}
+let jetHiss=null;function sfxJump(){if(!actx||!sOn)return;const o=actx.createOscillator(),g=actx.createGain();o.type='sine';o.frequency.setValueAtTime(260,actx.currentTime);o.frequency.exponentialRampToValueAtTime(620,actx.currentTime+.18);g.gain.setValueAtTime(.06,actx.currentTime);g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+.25);o.connect(g);g.connect(actx.destination);o.start();o.stop(actx.currentTime+.3);
+ if(!jetHiss){const n=actx.createBufferSource(),b=actx.createBuffer(1,actx.sampleRate,actx.sampleRate),q=b.getChannelData(0);for(let i=0;i<q.length;i++)q[i]=Math.random()*2-1;n.buffer=b;n.loop=true;const f=actx.createBiquadFilter();f.type='bandpass';f.frequency.value=900;jetHiss=actx.createGain();jetHiss.gain.value=0;n.connect(f);f.connect(jetHiss);jetHiss.connect(actx.destination);n.start()}}
+// bouncy balls rolling under the planet's gravity
+const balls=[];{const cols=[0xe9785c,0xf1c15c,0x4a6fa5,0x5fc8a0,0xb48ef0];for(let i=0;i<5;i++){const r=.38+i%2*.12;const m=new THREE.Mesh(new THREE.SphereGeometry(r,24,16),new THREE.MeshStandardMaterial({color:cols[i],roughness:.35,envMapIntensity:.6}));
+  const stripe=new THREE.Mesh(new THREE.TorusGeometry(r*1.001,r*.12,8,32),new THREE.MeshStandardMaterial({color:0xffffff,roughness:.4}));m.add(stripe);m.castShadow=true;scene.add(m);
+  const a=i/5*Math.PI*2+.3,dir=HOME.clone().multiplyScalar(Math.cos(.38)).addScaledVector(new V3(Math.cos(a),0,Math.sin(a)),Math.sin(.38)).normalize();
+  balls.push({m,r,p:dir.multiplyScalar(groundH(dir)+r+.5),v:new V3()})}}
+function stepBalls(dt){for(const b of balls){const d=b.p.clone().normalize();b.v.addScaledVector(d,-GRAV*1.2*dt);b.p.addScaledVector(b.v,dt);
+  const n=b.p.clone().normalize(),g=Math.max(groundH(n),SEA-.1)+b.r;
+  if(b.p.length()<g){b.p.setLength(g);const vn=b.v.dot(n);if(vn<0)b.v.addScaledVector(n,-vn*1.62);const tv=b.v.clone().addScaledVector(n,-b.v.dot(n));b.v.addScaledVector(tv,-Math.min(1,dt*.9))}
+  for(const c of colliders){const ad=angDist(n,c.dir)*R;if(ad<c.r+b.r*.6&&c.r>1){const away=tangent(n.clone().sub(c.dir),n);const vin=b.v.dot(away);if(vin<0)b.v.addScaledVector(away,-vin*1.7);b.p.applyAxisAngle(new V3().crossVectors(c.dir,n).normalize(),.02)}}
+  // the astronaut can kick them
+  const toB=b.p.clone().sub(astro.position),dist=toB.length();if(dist<b.r+.55&&mode==='play'){const nrm=tangent(toB.clone(),n);const kick=Math.max(2.5,pl.vel.length()*1.4);b.v.addScaledVector(nrm,kick*dt*9).addScaledVector(n,kick*dt*4.5);b.p.addScaledVector(nrm,(b.r+.55-dist)*.5)}
+  for(const o of balls){if(o===b)continue;const dd=b.p.clone().sub(o.p),L=dd.length(),mn=b.r+o.r;if(L<mn&&L>1e-4){dd.divideScalar(L);b.p.addScaledVector(dd,(mn-L)*.5);const rel=b.v.clone().sub(o.v).dot(dd);if(rel<0){b.v.addScaledVector(dd,-rel*.9);o.v.addScaledVector(dd,rel*.9)}}}
+  b.m.position.copy(b.p);const tv=b.v.clone().addScaledVector(n,-b.v.dot(n));const sp=tv.length();if(sp>1e-3){const ax=new V3().crossVectors(n,tv).normalize();b.m.rotateOnWorldAxis(ax,sp*dt/b.r)}}}
+// wind in the trees + gentle waves
+const windU={value:0};
+function sway(m,amt){m.material.onBeforeCompile=sh=>{sh.uniforms.uTime=windU;sh.vertexShader='uniform float uTime;\n'+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+ #ifdef USE_INSTANCING
+ vec3 ip=instanceMatrix[3].xyz;
+ #else
+ vec3 ip=vec3(0.);
+ #endif
+ float ph=dot(ip,vec3(.37,.21,.29));float h=max(position.y-.6,0.);transformed.x+=sin(uTime*1.7+ph)*.06*h;transformed.z+=cos(uTime*1.3+ph*1.3)*.05*h;`)};m.material.needsUpdate=true}
+scene.traverse(o=>{if(o.isInstancedMesh&&o.geometry.attributes.position.count<400&&o.material.color&&(o.material.color.g>o.material.color.r))sway(o)});
+sea.material.onBeforeCompile=sh=>{sh.uniforms.uTime=windU;sh.vertexShader='uniform float uTime;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n float w=sin(dot(position,vec3(1.3,.7,1.1))*1.6+uTime*1.4)*.035+sin(dot(position,vec3(-.6,1.4,.8))*2.3+uTime*1.1)*.025;transformed+=normalize(position)*w;')};sea.material.needsUpdate=true;
 /* ================= interiors: cutaway rooms you can walk into ================= */
 const inScene=new THREE.Scene();inScene.background=new THREE.Color(0x0d0b14);
 {const pm=new THREE.PMREMGenerator(renderer);const env=pm.fromScene(new RoomEnvironment(),.04).texture;inScene.environment=env;scene.environment=env}
@@ -575,7 +613,7 @@ function frame(){requestAnimationFrame(frame);const dt=Math.min(clock.getDelta()
  for(const f of anim)f(t);if(exitCool>0)exitCool-=dt;
  bloom.strength=mode==='inside'?.25:.55;bloom.threshold=mode==='inside'?1.1:.82;
  if(mode==='inside'){insideFrame(dt);if(RAW)renderer.render(inScene,camera);else composer.render();return}
- clouds.rotation.y+=dt*.012;clouds.rotation.x+=dt*.004;
+ clouds.rotation.y+=dt*.012;clouds.rotation.x+=dt*.004;windU.value=t;stepBalls(dt);
  moon.position.set(Math.cos(t*.05)*40,Math.sin(t*.05)*14,Math.sin(t*.05)*40);moon.rotation.y+=dt*.1;
  const u=up();
  // ---- movement ----
@@ -588,7 +626,7 @@ function frame(){requestAnimationFrame(frame);const dt=Math.min(clock.getDelta()
    cam.fwd.lerp(toward,1-Math.exp(-1.5*dt));tangent(cam.fwd,u)}}
  else if(Math.abs(ix)+Math.abs(iz)>.05){move.addScaledVector(cam.fwd,iz).addScaledVector(right,ix);if(move.length()>1)move.normalize()}
  const run=keys.ShiftLeft||keys.ShiftRight||target?1.6:1;const speed=4.2*run;
- pl.vel.lerp(move.multiplyScalar(speed),1-Math.exp(-10*dt));
+ pl.vel.lerp(move.multiplyScalar(speed),1-Math.exp(-(pl.ground?10:2.2)*dt));
  const sp=pl.vel.length();
  if(sp>.01){const step=pl.vel.clone().multiplyScalar(dt);const axis=new V3().crossVectors(u,step).normalize();const ang=step.length()/R;
   const before=pl.p.clone();pl.p.applyAxisAngle(axis,ang);cam.fwd.applyAxisAngle(axis,ang);pl.fwd.applyAxisAngle(axis,ang);pl.vel.applyAxisAngle(axis,ang);
@@ -596,25 +634,32 @@ function frame(){requestAnimationFrame(frame);const dt=Math.min(clock.getDelta()
   pl.fwd.lerp(tangent(pl.vel.clone(),pl.p.clone().normalize()),1-Math.exp(-12*dt))}
  const u2=up();tangent(pl.fwd,u2);tangent(cam.fwd,u2);
  // vertical
- const gh=Math.max(groundH(u2),target?SEA-.25:-1e9);if(!pl.ground){pl.vy-=18*dt;pl.y+=pl.vy*dt;if(pl.y<=0){pl.y=0;pl.vy=0;pl.ground=true}}
+ const gh=Math.max(groundH(u2),target?SEA-.25:-1e9);
+ jetOn=false;if(!pl.ground){jumpT+=dt;if(keys.Space&&fuel>0&&jumpT>.22){pl.vy=Math.min(pl.vy+15*dt,3.6);fuel-=dt;jetOn=true}
+  pl.vy-=GRAV*dt;pl.y+=pl.vy*dt;if(pl.y<=0){const hard=pl.vy;pl.y=0;pl.vy=0;pl.ground=true;if(hard<-4.5){squash=Math.min(.22,-hard*.025);for(let i=0;i<10;i++){const a=i/10*Math.PI*2;const off=pl.fwd.clone().applyAxisAngle(u2,a).multiplyScalar(.45);puff(astro.position.clone().add(off),u2.clone().add(off.multiplyScalar(2)).normalize(),4)}}}}
+ else fuel=Math.min(FUEL,fuel+dt*1.6);
  pl.p.setLength(gh);
  // ---- astronaut pose ----
  placeOn(astro,u2,pl.fwd,pl.y);astro.position.copy(u2).multiplyScalar(gh+pl.y);
  pl.walk+=sp*dt*2.4;dustT-=dt;if(sp>3.2&&pl.ground&&dustT<0){dustT=.09;puff(astro.position.clone().addScaledVector(pl.fwd,-.3),u2,sp)}const sw=Math.sin(pl.walk)*Math.min(1,sp/3)*.7;
  legL.rotation.x=sw;legR.rotation.x=-sw;armL.rotation.x=-sw*.8;armR.rotation.x=sw*.8;
  body.position.y=Math.abs(Math.cos(pl.walk))*Math.min(1,sp/3)*.08+Math.sin(t*2)*.012;head.rotation.y=Math.sin(t*.7)*.15*(sp<.2?1:0);
- if(!pl.ground){legL.rotation.x=.5;legR.rotation.x=-.3;armL.rotation.x=-1.2;armR.rotation.x=-1.2}
+ if(!pl.ground){const up_=pl.vy>0;legL.rotation.x=jetOn?.15:(up_?.6:.25);legR.rotation.x=jetOn?.05:(up_?-.4:-.1);armL.rotation.x=jetOn?-.5:-1.9+Math.min(1,jumpT)*.6;armR.rotation.x=armL.rotation.x;armL.rotation.z=.35;armR.rotation.z=-.35}else{armL.rotation.z=armR.rotation.z=0}
+ squash=Math.max(0,squash-dt*1.2);body.scale.set(1+squash*.6,1-squash,1+squash*.6);
+ blob.position.y=-pl.y/astro.scale.x+.03;blob.material.opacity=.28/(1+pl.y*.9);blob.scale.setScalar(1/(1+pl.y*.25));
+ jetFX(jetOn,dt,u2);
  // ---- near a building? ----
  nearS=null;let best=3.2;for(const s of sites){const d=angDist(u2,s.door)*R;if(d<best){best=d;nearS=s}}
- if(mode==='play'&&nearS&&openS!==nearS&&!target){prompt.hidden=false;const tx=`Press E · Enter ${nearS.name.split(' · ')[0]}`;if(prompt.textContent!==tx)prompt.textContent=tx}else prompt.hidden=true;
+ if(mode==='play'&&nearS&&openS!==nearS&&!target&&pl.y<1){prompt.hidden=false;const tx=`Press E · Enter ${nearS.name.split(' · ')[0]}`;if(prompt.textContent!==tx)prompt.textContent=tx}else prompt.hidden=true;
  if(openS&&angDist(u2,openS.door)*R>6)closeCard();
  // ---- sun keeps the player in warm afternoon light ----
  const sd=mode==='play'?u2.clone().multiplyScalar(.75).addScaledVector(cam.fwd,-.25).addScaledVector(right,.55).normalize():SUN0;
  sun.position.copy(sd).multiplyScalar(60).add(mode==='play'?astro.position:new V3());sun.target.position.copy(mode==='play'?astro.position:new V3());
  sunGlow.position.copy(sd).multiplyScalar(600);rim.position.copy(sd).multiplyScalar(-50);
  // ---- camera ----
- const playPos=_v.copy(astro.position).addScaledVector(cam.fwd,-Math.cos(cam.pitch)*cam.dist).addScaledVector(u2,Math.sin(cam.pitch)*cam.dist+1.2);
- const playLook=_w.copy(astro.position).addScaledVector(u2,1.4).addScaledVector(cam.fwd,1.5);
+ camY+=(pl.y*.65-camY)*(1-Math.exp(-(pl.ground?6:2.2)*dt));const camBase=_w2.copy(u2).multiplyScalar(gh+camY);
+ const playPos=_v.copy(camBase).addScaledVector(cam.fwd,-Math.cos(cam.pitch)*cam.dist).addScaledVector(u2,Math.sin(cam.pitch)*cam.dist+1.2);
+ const playLook=_w.copy(camBase).addScaledVector(u2,1.4+(pl.y-camY)*.5).addScaledVector(cam.fwd,1.5);
  const a=t*.07;pvPos.set(Math.sin(a)*64,10+Math.sin(t*.05)*3,Math.cos(a)*64);pvLook.set(0,-1.5,0);
  if(mode==='play'){tween=Math.min(1,tween+dt/1.6);const k=tween*tween*(3-2*tween);
   camPos.lerpVectors(pvPos,playPos,k);camLook.lerpVectors(pvLook,playLook,k);camera.position.lerp(camPos,tween<1?1:1-Math.exp(-14*dt));camera.up.lerpVectors(UPY,u2,k).normalize();
@@ -627,7 +672,7 @@ function frame(){requestAnimationFrame(frame);const dt=Math.min(clock.getDelta()
   const facing=s.dir.dot(camera.position.clone().normalize())>.15;const vis=_v.z<1&&facing&&Math.abs(_v.x)<1.05&&Math.abs(_v.y)<1.05;
   el.style.transform=`translate(${((_v.x*.5+.5)*W+ox).toFixed(1)}px,${((-_v.y*.5+.5)*H).toFixed(1)}px) translate(-50%,-100%)`;el.style.opacity=vis?1:0;el.style.pointerEvents=vis?'auto':'none'});
  if(RAW)renderer.render(scene,camera);else composer.render()}
-const RAW=/raw/.test(location.search);
+const RAW=/raw/.test(location.search);if(/test/.test(location.search))window.__t={get y(){return pl.y},get g(){return pl.ground},get fuel(){return fuel},balls:()=>balls.map(b=>+(b.p.length()-groundH(b.p.clone().normalize())-b.r).toFixed(2))};
 frame();
 </script>
 </body>

@@ -11,7 +11,7 @@ The landing page splits in two:
 Built with three.js. The planet, buildings, astronaut, trees and sky are all generated in code.
 
 ## Controls
-WASD / arrow keys to walk · Shift to run · Space to jump · drag to look · scroll to zoom ·
+WASD / arrow keys to walk · Shift to run · Space to jump (hold it in the air for the jetpack) · drag to look · scroll to zoom ·
 E to go inside a building (Esc or the EXIT mat to leave) · click a sign (or **Places**) to walk there automatically · touch joystick on phones.
 
 ## Add an experience
