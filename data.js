@@ -13,6 +13,8 @@ window.DK = {
     where: 'University of Utah Asia Campus · Incheon, South Korea',
     bio: 'EE junior focused on the semiconductor industry. Undergraduate researcher, circuits TA, Lead Peer Advisor and founder of the Electronics Club. GPA 4.0. Open to semiconductor and hardware opportunities.',
     education: 'B.S. Electrical Engineering, University of Utah (Asia Campus) · GPA 4.0',
+    // short chips shown on the landing page (keep them factual and short)
+    highlights: ['GPA 4.0', 'Undergraduate researcher', 'Circuits TA', 'Electronics Club founder', 'Open to semiconductor & hardware roles'],
     links: [
       ['Email', 'mailto:deokho.kim03@gmail.com'],
       ['GitHub', 'https://github.com/deokhokim0917'],

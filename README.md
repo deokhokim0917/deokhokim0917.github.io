@@ -11,8 +11,11 @@ The landing page splits in two:
 Built with three.js. The planet, buildings, astronaut, trees and sky are all generated in code.
 
 ## Controls
-WASD / arrow keys to walk · Shift to run · Space to jump (hold it in the air for the jetpack) · drag to look · scroll to zoom ·
+WASD / arrow keys to walk · Shift to run · Space to jump (hold it in the air for the jetpack) · click the world, then move the mouse to look (Esc frees the cursor) · V switches 1st / 3rd person · scroll to zoom ·
 E to go inside a building (Esc or the EXIT mat to leave) · click a sign (or **Places**) to walk there automatically · touch joystick on phones.
+
+**▶ Tour** (or open `/#tour`) flies through every building with its card in about 40 seconds, for visitors who don't want to play.
+The chips on the landing page come from `about.highlights` in `data.js`.
 
 ## Add an experience
 Everything lives in **`data.js`**. Copy one block in `items` and edit it:
