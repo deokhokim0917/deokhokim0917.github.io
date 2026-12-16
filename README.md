@@ -29,3 +29,6 @@ Everything lives in **`data.js`**. Copy one block in `items` and edit it:
 
 A new item automatically gets its own building and path on the planet.
 After editing, bump the `?v=` number on `data.js` in `index.html` and `resume.html`.
+
+## Credits
+Astronaut body, rig and animations: [Ultimate Space Kit](https://quaternius.com/packs/ultimatespacekit.html) by Quaternius (CC0). The helmet, visor, backpack and everything else in the world are built in code here.
