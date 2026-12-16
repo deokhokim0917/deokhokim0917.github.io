@@ -987,7 +987,7 @@ float vn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h
 float detH;`).replace('#include <color_fragment>',`#include <color_fragment>
  {float dist=length(vViewPosition);float nearF=smoothstep(30.,5.,dist),midF=smoothstep(90.,15.,dist);
   vec3 up=normalize(vWP);float slope=1.-clamp(dot(normalize(vON),up),0.,1.);
-  float n1=vn(vWP*5.),n2=vn(vWP*19.),n3=vn(vWP*64.),n4=vn(vWP*1.3);
+  float n1=vn(vWP*4.),n2=vn(vWP*9.)*.65+vn(vWP*17.)*.35,n3=vn(vWP*30.),n4=vn(vWP*1.3);
   vec3 c=diffuseColor.rgb;float green=clamp((c.g-max(c.r,c.b))*4.,0.,1.),sandy=clamp((c.r-c.b)*2.5,0.,1.)*(1.-green),rocky=smoothstep(.2,.45,slope);
   c*=.88+.16*n4+.12*(n1-.5)*midF;
   c=mix(c,c*vec3(.82,.9,.78),green*smoothstep(.55,.75,n2)*midF*.9);
@@ -1001,7 +1001,7 @@ float detH;`).replace('#include <color_fragment>',`#include <color_fragment>
   diffuseColor.rgb*=1.-smoothstep(0.,-1.2,d)*.35;
   if(d<0.&&d>-2.){vec3 q=vWP*2.2;float ca=abs(sin(q.x*1.7+uTime*.9+sin(q.z*1.3+uTime*.6))+sin(q.z*2.1-uTime*.8+sin(q.x*1.1))+sin((q.x+q.y)*1.4+uTime*.7));ca=pow(clamp(1.-ca*.42,0.,1.),3.);diffuseColor.rgb+=vec3(.35,.45,.45)*ca*smoothstep(-2.,-.15,d);}}`)
  .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
- {vec3 sp=-vViewPosition;vec3 sx=dFdx(sp),sy=dFdy(sp);float hx=dFdx(detH),hy=dFdy(detH);vec3 r1=cross(sy,normal),r2=cross(normal,sx);float det=dot(sx,r1);vec3 grad=sign(det)*(hx*r1+hy*r2);normal=normalize(abs(det)*normal-grad*.38);}`)};planet.material.needsUpdate=true;
+ {vec3 sp=-vViewPosition;vec3 sx=dFdx(sp),sy=dFdy(sp);float hx=dFdx(detH),hy=dFdy(detH);vec3 r1=cross(sy,normal),r2=cross(normal,sx);float det=dot(sx,r1);vec3 grad=sign(det)*(hx*r1+hy*r2);normal=normalize(abs(det)*normal-grad*.3);}`)};planet.material.needsUpdate=true;
 
 function stepFlies(dt,t){for(const f of flies){
   const turn=Math.sin(t*.6+f.ph)*1.4+Math.sin(t*1.7+f.ph*2)*.8;f.head.applyAxisAngle(f.dir,turn*dt);f.roll+=(-turn*.35-f.roll)*Math.min(1,dt*4);
