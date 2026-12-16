@@ -56,7 +56,7 @@ body:has(#right:hover) #stage:not(.full){width:55.56%}body:has(#left:hover) #sta
 #places b{display:block;font-size:14px;font-weight:600}#places span{font-size:12.5px;color:var(--mute)}
 #card{position:absolute;left:16px;top:96px;width:400px;max-height:calc(100% - 180px);overflow:auto;pointer-events:auto;background:var(--panel);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(240,191,106,.28);border-radius:18px;padding:22px 22px 18px;transform:translateX(-440px);transition:transform .45s cubic-bezier(.2,.8,.2,1)}
 #card.on{transform:none}
-#card .x{position:absolute;top:12px;right:12px;all:unset;cursor:pointer;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:var(--soft);position:absolute}
+#card .x{all:unset;position:absolute;top:12px;right:12px;cursor:pointer;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:var(--soft)}
 #card .x:hover{background:rgba(255,255,255,.08)}
 #card small{color:var(--gold);font-size:11.5px;letter-spacing:.16em;text-transform:uppercase}
 #card h3{font:650 24px/1.15 Fraunces,Georgia,serif;margin:6px 0 4px}
@@ -475,7 +475,7 @@ function frame(){requestAnimationFrame(frame);const dt=Math.min(clock.getDelta()
   const facing=s.dir.dot(camera.position.clone().normalize())>.15;const vis=_v.z<1&&facing&&Math.abs(_v.x)<1.05&&Math.abs(_v.y)<1.05;
   el.style.transform=`translate(${((_v.x*.5+.5)*W+ox).toFixed(1)}px,${((-_v.y*.5+.5)*H).toFixed(1)}px) translate(-50%,-100%)`;el.style.opacity=vis?1:0;el.style.pointerEvents=vis?'auto':'none'});
  if(RAW)renderer.render(scene,camera);else composer.render()}
-const RAW=/raw/.test(location.search);window.__dbg={get mode(){return mode},get tween(){return tween},get t(){return t},cam:()=>camera.position.toArray(),camPos:()=>camPos.toArray(),play:()=>playPos?0:0};
+const RAW=/raw/.test(location.search);
 frame();
 </script>
 </body>
