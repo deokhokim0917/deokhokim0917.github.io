@@ -1285,14 +1285,14 @@ const HANDS=(()=>{const H=new THREE.Group();H.visible=false;const sleeveM=fabric
  return {H,A,step(dt,root){const on=fp&&(mode==='play'||mode==='inside')&&!MAP.on&&tween>=1&&!(mode==='play'&&tourOn);H.visible=on;if(!on)return;if(H.parent!==root)root.add(H);
   H.position.copy(camera.position);H.quaternion.copy(camera.quaternion);
   camera.getWorldDirection(cf);cr.set(1,0,0).applyQuaternion(camera.quaternion);cu.set(0,1,0).applyQuaternion(camera.quaternion);const dyaw=cf.clone().sub(prev).dot(cr),dpit=cf.clone().sub(prev).dot(cu);prev.copy(cf);
-  lagX+=(THREE.MathUtils.clamp(-dyaw*2.2,-.06,.06)-lagX)*Math.min(1,dt*8);lagY+=(THREE.MathUtils.clamp(-dpit*2.2,-.05,.05)-lagY)*Math.min(1,dt*8);
+  lagX+=(THREE.MathUtils.clamp(-dyaw*1.4,-.035,.035)-lagX)*Math.min(1,dt*8);lagY+=(THREE.MathUtils.clamp(-dpit*1.4,-.03,.03)-lagY)*Math.min(1,dt*8);
   const sp=mode==='inside'?inVel.length():(DRIVE.on?0:pl.vel.length()),w=Math.min(1,sp/5),run=THREE.MathUtils.clamp((sp-4.5)/3,0,1),ph=pl.walk,tt=performance.now()/1000;
   const air=mode==='play'&&!pl.ground,jet=mode==='play'&&jetOn,drive=mode==='play'&&DRIVE.on;
   for(const X of A){const s_=X.sd,alt=s_>0?0:Math.PI;
-   let x=s_*.24,y=-.27,z=-.38,rx=.1,ry=s_*-.12,rz=s_*.1;
-   y+=-Math.abs(Math.cos(ph))*.022*w+Math.sin(tt*1.6)*.004*(1-w);x+=Math.sin(ph)*.012*w;z+=Math.sin(ph+alt)*(.03+.05*run)*w;rx+=Math.sin(ph+alt)*.15*run;
-   if(drive){x=s_*.19;y=-.3;z=-.46;rx=.25;ry=s_*-.25}
-   if(air){y-=.03;rx-=.15}if(jet){x=s_*.34;y=-.33;rz=s_*.45;rx=-.1}
+   let x=s_*.155,y=-.125,z=-.34,rx=.18,ry=s_*-.18,rz=s_*.12;
+   y+=-Math.abs(Math.cos(ph))*.012*w+Math.sin(tt*1.6)*.003*(1-w);x+=Math.sin(ph)*.007*w;z+=Math.sin(ph+alt)*(.02+.035*run)*w;rx+=Math.sin(ph+alt)*.15*run;
+   if(drive){x=s_*.13;y=-.15;z=-.4;rx=.3;ry=s_*-.25}
+   if(air){y-=.015;rx-=.15}if(jet){x=s_*.22;y=-.16;rz=s_*.45;rx=-.05}
    X.arm.position.x+=(x+lagX-X.arm.position.x)*Math.min(1,dt*14);X.arm.position.y+=(y+lagY-X.arm.position.y)*Math.min(1,dt*14);X.arm.position.z+=(z-X.arm.position.z)*Math.min(1,dt*14);
    X.arm.rotation.x+=(rx-X.arm.rotation.x)*Math.min(1,dt*10);X.arm.rotation.y+=(ry-X.arm.rotation.y)*Math.min(1,dt*10);X.arm.rotation.z+=(rz-X.arm.rotation.z)*Math.min(1,dt*10);
    const curl=drive?1.25:jet?.15:air?.3:.45+run*.7;X.fingers.forEach((f,i)=>{f.rotation.x+=((i%2?curl*1.1:curl*.8)*-1-f.rotation.x)*Math.min(1,dt*10)});X.th.rotation.x+=(-curl*.5-X.th.rotation.x)*Math.min(1,dt*10);
