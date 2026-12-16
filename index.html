@@ -1210,7 +1210,7 @@ function stepRover(dt,ix,iz){const r=rover,u=r.d;const MAXF=6.2,MAXR=2.4,WB=1.9;
  // steering: rate-limited, softer at speed, bicycle-model yaw
  const want=DRIVE.on?-ix*.5/(1+Math.abs(r.v)*.09):0;r.steer+=THREE.MathUtils.clamp(want-r.steer,-2.2*dt,2.2*dt);const yaw=r.v*Math.tan(r.steer)/WB;
  if(Math.abs(r.v)>.01){r.f.applyAxisAngle(u,yaw*dt);tangent(r.f,u);const ax=new V3().crossVectors(u,r.f).normalize(),a=r.v*dt/R;const nd=u.clone().applyAxisAngle(ax,a).normalize(),nf=r.f.clone().applyAxisAngle(ax,a);
-  const probe=nd.clone().multiplyScalar(R).addScaledVector(nf,Math.sign(r.v)*1.5).normalize();let blocked=groundH(probe)<SEA+.02;for(const c of colliders){if(c.rock)continue;if(angDist(nd,c.dir)*R<c.r+1.15){blocked=true;break}}
+  const probe=nd.clone().multiplyScalar(R).addScaledVector(nf,Math.sign(r.v)*1.5).normalize();let blocked=groundH(probe)<SEA+.02;for(const c of colliders){if(c.rock)continue;const lim=c.r+(c.r>1.2?1.75:1.15);const dn=angDist(nd,c.dir)*R;if(dn<lim&&dn<angDist(u,c.dir)*R){blocked=true;break}}
   if(blocked)r.v*=-.2;else{r.d.copy(nd);r.f.copy(nf)}}
  // chassis follows the ground; springs add squat, dive and body roll
  r.pitch+=(Math.atan2(hf-hb,WB)-r.pitch)*Math.min(1,dt*9);r.roll+=(Math.atan2(hl-hr,1.9)-r.roll)*Math.min(1,dt*9);
@@ -1226,7 +1226,7 @@ function stepRover(dt,ix,iz){const r=rover,u=r.d;const MAXF=6.2,MAXR=2.4,WB=1.9;
  if(Math.abs(r.v)>3.2&&Math.random()<dt*10){const w=r.wheels[2+(Math.random()<.5?0:1)];const p=new V3();w.piv.getWorldPosition(p);puff(p,r.d,Math.abs(r.v))}
  engineSound(r.v,DRIVE.on)}
 function enterRover(){DRIVE.on=true;target=null;closeCard();prompt.hidden=true;cam.dist=Math.max(cam.dist,7.5)}
-function exitRover(){DRIVE.on=false;const r=rover;const right=new V3().crossVectors(r.f,r.d).normalize();let p=r.d.clone().multiplyScalar(R).addScaledVector(right,1.9).normalize();if(groundH(p)<SEA+.05)p=r.d.clone().multiplyScalar(R).addScaledVector(right,-1.9).normalize();pl.p.copy(p).multiplyScalar(groundH(p));pl.fwd.copy(tangent(r.f.clone(),p));pl.vel.set(0,0,0);pl.y=0;pl.vy=0;pl.ground=true;cam.dist=Math.min(cam.dist,6)}
+function exitRover(){DRIVE.on=false;const r=rover;const right=new V3().crossVectors(r.f,r.d).normalize();const ok=q=>groundH(q)>SEA+.05&&!colliders.some(c=>!c.rock&&angDist(q,c.dir)*R<c.r+.5);let p=null;for(const [a,b] of[[1.9,0],[-1.9,0],[0,-2.6],[0,2.6]]){const q=r.d.clone().multiplyScalar(R).addScaledVector(right,a).addScaledVector(r.f,b).normalize();if(ok(q)){p=q;break}}if(!p)p=r.d.clone().multiplyScalar(R).addScaledVector(r.f,-2.6).normalize();pl.p.copy(p).multiplyScalar(groundH(p));pl.fwd.copy(tangent(r.f.clone(),p));pl.vel.set(0,0,0);pl.y=0;pl.vy=0;pl.ground=true;cam.dist=Math.min(cam.dist,6)}
 const clock=new THREE.Clock();let t=0,nearS=null;const _v=new V3(),_w=new V3(),camPos=new V3(),camLook=new V3(),pvPos=new V3(),pvLook=new V3();
 const SUN0=new V3(.6,.55,.58).normalize();
 renderer.compile(scene,camera);$('load').style.opacity=0;
