@@ -1280,7 +1280,7 @@ const HANDS=(()=>{const H=new THREE.Group();H.visible=false;const sleeveM=fabric
   const fingers=[];for(let k=0;k<4;k++){const f1=new THREE.Group();f1.position.set(-.036+k*.024,0,-.115);wrist.add(f1);const a=new THREE.Mesh(new THREE.CapsuleGeometry(.0105,.03,4,10).rotateX(Math.PI/2),gloveM);a.position.z=-.02;f1.add(a);
    const f2=new THREE.Group();f2.position.z=-.042;f1.add(f2);const b=new THREE.Mesh(new THREE.CapsuleGeometry(.01,.022,4,10).rotateX(Math.PI/2),gloveM);b.position.z=-.015;f2.add(b);fingers.push(f1,f2)}
   const th=new THREE.Group();th.position.set(-sd*.05,-.005,-.04);th.rotation.y=-sd*.7;wrist.add(th);const tm=new THREE.Mesh(new THREE.CapsuleGeometry(.012,.035,4,10).rotateX(Math.PI/2),gloveM);tm.position.z=-.025;th.add(tm);
-  arm.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=true}});H.add(arm);return {arm,wrist,fingers,th,sd}};
+  arm.scale.setScalar(.78);arm.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=true}});H.add(arm);return {arm,wrist,fingers,th,sd}};
  const A=[mk(-1),mk(1)];let lagX=0,lagY=0,swing=0;const prev=new V3(0,0,-1),cf=new V3(),cr=new V3(),cu=new V3();
  return {H,A,step(dt,root){const on=fp&&(mode==='play'||mode==='inside')&&!MAP.on&&tween>=1&&!(mode==='play'&&tourOn);H.visible=on;if(!on)return;if(H.parent!==root)root.add(H);
   H.position.copy(camera.position);H.quaternion.copy(camera.quaternion);
@@ -1289,7 +1289,7 @@ const HANDS=(()=>{const H=new THREE.Group();H.visible=false;const sleeveM=fabric
   const sp=mode==='inside'?inVel.length():(DRIVE.on?0:pl.vel.length()),w=Math.min(1,sp/5),run=THREE.MathUtils.clamp((sp-4.5)/3,0,1),ph=pl.walk,tt=performance.now()/1000;
   const air=mode==='play'&&!pl.ground,jet=mode==='play'&&jetOn,drive=mode==='play'&&DRIVE.on;
   for(const X of A){const s_=X.sd,alt=s_>0?0:Math.PI;
-   let x=s_*.17,y=-.19,z=-.42,rx=.72,ry=s_*-.2,rz=s_*.08;
+   let x=s_*.2,y=-.2,z=-.5,rx=.62,ry=s_*-.22,rz=s_*.42;
    y+=-Math.abs(Math.cos(ph))*.012*w+Math.sin(tt*1.6)*.003*(1-w);x+=Math.sin(ph)*.007*w;z+=Math.sin(ph+alt)*(.02+.035*run)*w;rx+=Math.sin(ph+alt)*.15*run;
    if(drive){x=s_*.14;y=-.21;z=-.46;rx=.85;ry=s_*-.25}
    if(air){y-=.015;rx-=.12}if(jet){x=s_*.24;y=-.22;rz=s_*.4;rx=.55}
