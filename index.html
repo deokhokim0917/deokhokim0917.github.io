@@ -798,7 +798,7 @@ function animModel(dt,t,o){const M=MODEL;
  if(ACT.kind==='fish'){const D=ACT.data,L=(x,y,z)=>M.m.localToWorld(new V3(x,y,z));M.m.updateMatrixWorld(true);let rh=[-.38,1.65,.75],re=[-.6,1.35,.3],lh=[-.12,1.45,.62],le=[.35,1.3,.35];
   if(D.st==='cast'){if(D.t<.32){rh=[-.45,2.35,-.25];re=[-.65,2.0,0];lh=[-.2,2.0,.1]}else{rh=[-.35,1.85,.95];re=[-.55,1.6,.5]}}
   if(D.st==='reel'){rh=[-.35,1.95,.35];re=[-.6,1.6,.1];lh=[-.1,1.7,.45]}
-  if(D.st==='show'||D.st==='done'){rh=[-.3,2.75,.25];re=[-.6,2.3,.15];lh=[.3,2.75,.25];le=[.6,2.3,.15]}
+  if(D.st==='show'||D.st==='done'){rh=[.36,3.05,.22];re=[.62,2.35,.08];lh=[-.36,3.05,.22];le=[-.62,2.35,.08]}
   limb('.R','UpperArm','LowerArm','Middle1',L(...re),L(...rh));limb('.L','UpperArm','LowerArm','Middle1',L(...le),L(...lh))}}
 function poseAstro(dt,t,o){if(MODEL.ready){if(o.swim){o={...o,ground:true,swimSp:o.sp,sp:0};R_ant.idleT=0}animModel(dt,t,o);return}// o:{sp,ground,vy,jet,phase,inside}
  const k=1-Math.exp(-16*dt),kk=1-Math.exp(-9*dt),D=(ob,ax,v,kf=k)=>{ob.rotation[ax]+=(v-ob.rotation[ax])*kf};
@@ -1452,7 +1452,7 @@ const FISH=(()=>{const g=new THREE.Group();g.visible=false;scene.add(g);
   const tsh=new THREE.Shape();tsh.moveTo(0,0);tsh.lineTo(-.3,.35);tsh.quadraticCurveTo(0,.18,.3,.35);tsh.lineTo(0,0);const tail=new THREE.Mesh(new THREE.ShapeGeometry(tsh,6),m2);tail.rotation.set(-Math.PI/2,0,0);tail.position.z=-.48;tail.rotation.y=Math.PI/2;held.add(tail);
   const dsh=new THREE.Shape();dsh.moveTo(-.2,0);dsh.quadraticCurveTo(0,.3,.24,0);const dor=new THREE.Mesh(new THREE.ShapeGeometry(dsh,6),m2);dor.rotation.y=Math.PI/2;dor.position.y=.27;held.add(dor);
   for(const sd of[-1,1]){const e=new THREE.Mesh(new THREE.SphereGeometry(.05,10,8),new THREE.MeshStandardMaterial({color:0x111111,roughness:.1}));e.position.set(sd*.17,.08,.34);held.add(e)}
-  held.scale.setScalar(Math.max(.18,s*1.2));held.traverse(o=>{if(o.isMesh)o.castShadow=true})};
+  held.scale.setScalar(Math.max(.34,Math.min(1.1,s*1.5)));held.traverse(o=>{if(o.isMesh)o.castShadow=true})};
  const F={st:null,t:0,g,rod,bob,line,shadow,held,makeFish};
  return F})();
 function waterAhead(){const u=pl.p.clone().normalize();for(let d=3;d<=7;d+=.5){const p=u.clone().multiplyScalar(R).addScaledVector(pl.fwd,d).normalize();if(groundH(p)<SEA-.25)return p}return null}
@@ -1494,7 +1494,7 @@ function stepFish(dt){const F=FISH;const on=ACT.kind==='fish';F.g.visible=on;if(
  if(D.st==='reel'){const k=Math.min(1,D.t/.9);bp=water.clone().lerp(tip,k*k).addScaledVector(u,Math.sin(k*Math.PI)*.6);F.shadow.visible=false;if(k>=1){D.st='show';D.t=0;
    POCKET.fish=POCKET.fish||{};const isNew=!POCKET.fish[D.sp.id];POCKET.fish[D.sp.id]=Math.max(POCKET.fish[D.sp.id]||0,D.len);savePocket();F.makeFish(D.sp,D.len);fishSfx('win');setTimeout(()=>{if(ACT.kind==='fish'&&ACT.data===D)showCatch(D.sp,D.len,isNew)},1300)}}
  if(D.st==='miss'){F.shadow.material.opacity=Math.max(0,F.shadow.material.opacity-dt);if(!D.told){D.told=1;fishSfx('lose');toast(D.reason==='early'?'Too soon. It swam away…':'It got away…',2.2)}const k=Math.min(1,D.t/.6);bp=water.clone().lerp(tip,k);if(k>=1){ACT.kind=null}}
- if(D.st==='show'||D.st==='done'){F.bob.visible=false;F.line.visible=false;F.held.visible=true;const top=new V3();MODEL.ready?MODEL.b['Head'].getWorldPosition(top):top.copy(astro.position).addScaledVector(u,1.6);top.addScaledVector(u,.75).addScaledVector(pl.fwd,.15);F.held.position.copy(top);placeOn(F.held,u,new V3().crossVectors(u,pl.fwd),0);F.held.position.copy(top);F.held.rotateZ(Math.sin(D.t*3)*.12);
+ if(D.st==='show'||D.st==='done'){F.bob.visible=false;F.line.visible=false;F.held.visible=true;{const want=tangent(cam.fwd.clone().negate(),u);if(want.lengthSq()>1e-6){const ang=Math.atan2(new V3().crossVectors(pl.fwd,want).dot(u),pl.fwd.dot(want));pl.fwd.applyAxisAngle(u,ang*(1-Math.exp(-7*dt)));tangent(pl.fwd,u)}}const top=new V3();if(MODEL.ready){const a=new V3(),b=new V3();MODEL.b['Middle1.R'].getWorldPosition(a);MODEL.b['Middle1.L'].getWorldPosition(b);top.addVectors(a,b).multiplyScalar(.5).addScaledVector(u,.12).addScaledVector(pl.fwd,.1)}else top.copy(astro.position).addScaledVector(u,2.6);F.held.position.copy(top);placeOn(F.held,u,new V3().crossVectors(u,pl.fwd),0);F.held.position.copy(top);F.held.rotateZ(Math.sin(D.t*3)*.12);
   if(D.st==='done'){ACT.kind=null;F.held.visible=false}return}
  F.bob.position.copy(bp);placeOn(F.bob,u,null,0);F.bob.position.copy(bp);F.bob.visible=D.st!=='cast'||D.t>.32;
  // fishing line with a little sag

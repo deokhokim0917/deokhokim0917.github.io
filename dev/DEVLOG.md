@@ -54,6 +54,9 @@ First person in open ground and looking down. Wading, then swimming in a lake (3
 - 8 original species (Nebula Guppy, Comet Koi, Moonfin, Quark Minnow, Solar Bass, Lunar Ray, Aurora Trout, Pulsar Puffer); some are only out at night or by day. Rarer fish show up less often. Best sizes are saved.
 - Sounds: plop, nibble, bite, win, lose (only when sound is on).
 
-**Tests**: dev/tests/fishing.py, covering prompt → cast → wait → forced bite → reel → card → close → saved pocket. No errors.
+- After a catch the astronaut turns to face the camera and lifts the fish overhead with both hands for ~1.3 s before the card (fixed: turning to an exactly-opposite direction never rotated, now rotates about the up axis; gloves crossed over the visor, now wide apart and the fish sits between them).
+- Camera spring arm: bushes between the astronaut and the chase camera pull the camera in front of them (a bush filled the screen at a fishing spot on the GPU).
 
-**Own feedback / next**: there's no on-screen collection list for fish yet (Day 5, pockets). The bite timing should feel tight but fair; it needs tuning by hand on a real GPU.
+**Tests**: dev/tests/fishing.py (now also shoots the hold-up pose), covering prompt → cast → wait → forced bite → reel → card → close → saved pocket. No errors. GPU (RTX 5060, 60 fps): full catch, card, re-catch shows "You caught" from the save. Full regression (err, grav, mdl, ow, rooms, actions) passed.
+
+**Own feedback / next**: cacti and pine trunks can still sit close to the camera (bushes are handled). There's no on-screen collection list for fish yet (Day 5, pockets). The bite timing should feel tight but fair; it needs tuning by hand on a real GPU.

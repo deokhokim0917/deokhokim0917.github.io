@@ -23,6 +23,7 @@ async def main():
       await asyncio.sleep(1);f=await pg.evaluate('__t.fish')
       if f and f['st']=='show' and not await pg.evaluate("document.getElementById('catch').hidden"):break
     await asyncio.sleep(1);await pg.screenshot(path='fi_card.jpg',type='jpeg',quality=85);print('show',f)
+    await pg.evaluate("document.getElementById('catch').hidden=true;__t.cam(3.6,.15)");await asyncio.sleep(2);await pg.screenshot(path='fi_hold.jpg',type='jpeg',quality=85)
     await pg.keyboard.press('KeyE');await asyncio.sleep(1.5);print('after',await pg.evaluate('__t.fish'),await pg.evaluate('__t.pocket'))
     print('\n'.join(errs) or 'no errors');await b.close()
 try: asyncio.run(main())
