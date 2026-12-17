@@ -479,7 +479,8 @@ for(const s of sites){const g=(BUILD[s.kind]||pavilion)();const face=s.kind==='h
  const sd=s.dir.clone().multiplyScalar(R).addScaledVector(fwd,4.7).addScaledVector(new V3().crossVectors(s.dir,fwd),2.9).normalize();placeOn(sp,sd,fwd);scene.add(sp);{const rt=new V3().crossVectors(sd,fwd).normalize();for(const k of[-.85,0,.85])colliders.push({dir:sd.clone().multiplyScalar(R).addScaledVector(rt,k).normalize(),r:.32,prop:true})}}
 
 /* ================= nature ================= */
-const free=(d,pad=1.2)=>{const t=terrain(d);if(t.h<SEA+.25||t.path>0||t.h>R+9)return false;for(const s of sites)if(angDist(d,s.dir)*R<s.r+pad+1)return false;return true};
+const ZONES=[];const BENCH_SPOTS=[[.9,9.5],[3.4,9.5]].map(([a,off])=>{const t=tangent(new V3(Math.cos(a),0,Math.sin(a)),HOME);const d=HOME.clone().multiplyScalar(R).addScaledVector(t,off).normalize();ZONES.push({dir:d,r:3.2});return {d,face:tangent(HOME.clone().sub(d),d)}});
+const free=(d,pad=1.2)=>{const t=terrain(d);if(t.h<SEA+.25||t.path>0||t.h>R+9)return false;for(const z of ZONES)if(angDist(d,z.dir)*R<z.r)return false;for(const s of sites)if(angDist(d,s.dir)*R<s.r+pad+1)return false;return true};
 const randDir=()=>new V3(rnd()*2-1,rnd()*2-1,rnd()*2-1).normalize();
 function slopeAt(d){const u=d.clone().normalize(),t1=tangent(new V3(1,0,0),u),t2=new V3().crossVectors(u,t1);const e=.6/R;const h0=groundH(u);let m=0;for(const t of[t1,t2,t1.clone().negate(),t2.clone().negate()]){m=Math.max(m,Math.abs(groundH(u.clone().addScaledVector(t,e).normalize())-h0))}return m/.6}
 function scatter(n,geo,material,scaleFn,pad,collide,sink=.05,maxSlope=9){const m=new THREE.InstancedMesh(geo,material,n);m.castShadow=m.receiveShadow=true;const o=new THREE.Object3D();let k=0,tries=0;
@@ -649,7 +650,7 @@ function parkBench(){const g=new THREE.Group();const wood=TM(TX.wood,2,1,{roughn
  for(let k=0;k<4;k++)put(g,box(1.5,.04,.1,wood,.015),0,.46,-.15+k*.11);for(let k=0;k<3;k++)put(g,box(1.5,.09,.04,wood,.015),0,.62+k*.12,-.24,-.18);
  for(const x of[-.62,.62]){put(g,box(.05,.46,.05,iron,.01),x,.23,.18);put(g,box(.05,.85,.05,iron,.01),x,.42,-.24,-.18);put(g,box(.05,.05,.48,iron,.01),x,.43,-.03);put(g,box(.05,.05,.4,iron,.01),x,.66,0)}
  return g}
-{for(const [a,off] of[[.9,9.5],[3.4,9.5]]){const t=tangent(new V3(Math.cos(a),0,Math.sin(a)),HOME);const d=HOME.clone().multiplyScalar(R).addScaledVector(t,off).normalize();const face=tangent(HOME.clone().sub(d),d);
+{for(const {d,face} of BENCH_SPOTS){
   const b=parkBench();placeOn(b,d,face,-.02);b.scale.setScalar(1.15);scene.add(b);b.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true}});SEATS.push({dir:d,face,h:.46*1.15,label:'Sit on the bench'});colliders.push({dir:d,r:.55,prop:true})}}
 const clouds=new THREE.Group();scene.add(clouds);
 {const cm=new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,emissive:0x9fb6d8,emissiveIntensity:.28});
