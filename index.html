@@ -1327,10 +1327,10 @@ const HANDS=(()=>{const H=new THREE.Group();H.visible=false;const sleeveM=fabric
    X.wrist.rotation.x=Math.sin(tt*1.3+s_)*.03-(drive?.3:0);X.wrist.rotation.z=s_*.15}}}})();
 function stepHands(dt,root){HANDS.step(dt,root);if(MODEL.ready&&fp&&(mode==='play'||mode==='inside')&&tween>=1&&!MAP.on)fpBody(dt)}
 // true first person: the camera sits in the real character's head; its own arms are posed in view
-const FPS={pos:new V3(),init:false,lagX:0,lagY:0,prev:new V3(),cf:new V3()};
+const FPS={pos:new V3(),init:false,lagX:0,lagY:0,prev:new V3(),cf:new V3(),o:{up:.3,fw:.16}};window.__fps=FPS;
 function fpBody(dt){const M=MODEL;astro.updateMatrixWorld(true);const head=M.b.Head,hp=new V3().setFromMatrixPosition(head.matrixWorld);
  const upv=astro.position.clone().normalize();if(mode==='inside')upv.set(0,1,0);camera.getWorldDirection(FPS.cf);
- const want=hp.addScaledVector(upv,.17).addScaledVector(new V3().copy(FPS.cf).projectOnPlane(upv).normalize(),.09);
+ const O=FPS.o;const want=hp.addScaledVector(upv,O.up).addScaledVector(new V3().copy(FPS.cf).projectOnPlane(upv).normalize(),O.fw);
  if(!FPS.init||FPS.pos.distanceTo(want)>1.5){FPS.pos.copy(want);FPS.init=true}else FPS.pos.lerp(want,1-Math.exp(-dt*22));
  camera.position.copy(FPS.pos);camera.lookAt(FPS.pos.clone().add(FPS.cf));camera.updateMatrixWorld(true);
  const cr=new V3(1,0,0).applyQuaternion(camera.quaternion),cu=new V3(0,1,0).applyQuaternion(camera.quaternion);const d=FPS.cf.clone().sub(FPS.prev);FPS.prev.copy(FPS.cf);
