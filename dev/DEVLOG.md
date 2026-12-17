@@ -19,3 +19,30 @@ First person in open ground and looking down. Wading, then swimming in a lake (3
 - In first person you can't see your feet when looking down (camera ahead of the chest). Acceptable for now.
 - Swim stroke reads well from behind; needs a side-view check.
 - Day 2: sit, sleep (bed in the house, fade to morning), pick up, emotes, footsteps.
+
+## Day 2 · Dec 17
+
+**Built**
+- Interaction system: E picks the closest thing (rover, then pickups, then the door or a seat, whichever is nearer).
+- Sitting: the office bench, two new park benches on the village green, the house porch and the sofa inside. Procedural sitting pose on the real skeleton (thighs forward, feet down, hands on knees). Move or press E to stand.
+- Sleeping: a new bed in the house. E · Sleep → lie down → fade → morning → "Good morning!" → stand up beside the bed.
+- Pickups: 36 moon shells on beaches and 24 glowing star shards around crystal fields. Crouch to pick up, chime, toast with your count. Saved in the browser; they come back after 5 minutes.
+- Emotes: 1 wave, 2 nod, 3 shake head.
+- Footsteps: soft synthesised steps that change with the ground (grass, gravel path, sand, wood indoors, water). Only with sound on.
+- Trees no longer grow inside "keep clear" zones (bench spots).
+
+**Bugs found and fixed**
+- The porch seat was unreachable (the door always won). It moved to the side of the porch and the closest target now wins.
+- A potted plant blocked the foot of the new bed; moved to the corner.
+- Auto quality stepped down while the window was in the background (the browser throttles to ~2 fps). It now ignores frames when the window isn't focused.
+
+**Tested**
+- On the RTX 5060: bench sitting and a shell pickup with its toast.
+- Test browser: wave, porch sitting, sleeping and waking.
+- Full regression passes.
+
+**Own feedback / next**
+- Pine trees look poor up close (dark cone plus sparse sprays). This moves up the list.
+- The sitting pose's legs splay a little wide.
+- I can't hear footsteps from here, so they're unverified by ear.
+- Day 3: fishing.
