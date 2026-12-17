@@ -46,3 +46,14 @@ First person in open ground and looking down. Wading, then swimming in a lake (3
 - The sitting pose's legs splay a little wide.
 - I can't hear footsteps from here, so they're unverified by ear.
 - Day 3: fishing.
+
+## Day 3 — Dec 17 · Fishing (+ pine upgrade)
+**Built**
+- Pines v3: 8 tiers, two rings of drooping needle sprays per tier, a new hand-drawn needle texture, darker core.
+- Fishing: stand on dry ground facing water, "F · Fish" prompt. Rod (graphite blank, cork grip, reel, guides), arcing cast, red/white bobber, sagging line, a fish shadow that circles in, nibbles with small dips, then a bite with a short window ("Now! Press F"). Too early or too late and it swims away. Reel in, then the astronaut holds the fish up over the helmet, and a catch card shows the species, size and rarity with a short note.
+- 8 original species (Nebula Guppy, Comet Koi, Moonfin, Quark Minnow, Solar Bass, Lunar Ray, Aurora Trout, Pulsar Puffer); some are only out at night or by day. Rarer fish show up less often. Best sizes are saved.
+- Sounds: plop, nibble, bite, win, lose (only when sound is on).
+
+**Tests**: dev/tests/fishing.py, covering prompt → cast → wait → forced bite → reel → card → close → saved pocket. No errors.
+
+**Own feedback / next**: there's no on-screen collection list for fish yet (Day 5, pockets). The bite timing should feel tight but fair; it needs tuning by hand on a real GPU.
