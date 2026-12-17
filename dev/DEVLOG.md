@@ -60,3 +60,27 @@ First person in open ground and looking down. Wading, then swimming in a lake (3
 **Tests**: dev/tests/fishing.py (now also shoots the hold-up pose), covering prompt → cast → wait → forced bite → reel → card → close → saved pocket. No errors. GPU (RTX 5060, 60 fps): full catch, card, re-catch shows "You caught" from the save. Full regression (err, grav, mdl, ow, rooms, actions) passed.
 
 **Own feedback / next**: cacti and pine trunks can still sit close to the camera (bushes are handled). There's no on-screen collection list for fish yet (Day 5, pockets). The bite timing should feel tight but fair; it needs tuning by hand on a real GPU.
+
+## Day 4 — Dec 17 · Bug net + Field Journal
+**Built**
+- Net (Animal Crossing-style): hold F to raise the net. While held you creep at 1.6 m/s, which never startles bugs. Release to swing: the hoop sweeps down the astronaut's centre line and catches anything in the scoop zone once the hoop reaches its height. A miss scares off every bug within 3 m. F picks the net when a bug is within 7 m or there's no water ahead, otherwise the rod.
+- 8 original bug species with their own models and behaviour:
+  - Butterflies: Sunset Monarch, Nebula Morpho, Comet Swallowtail and Dreamwing, flying by day (these reuse the existing butterflies).
+  - Glowbug: blinking abdomen and halo, near water at night.
+  - Crater Beetle: iridescent shell, six animated legs, wanders near rocks and keeps away from trees.
+  - Orbit Dragonfly: veined wings, hovers then darts, over the shore.
+  - Star Ladybird: white star spots, crawls on bushes.
+- Shyness: calm bugs only flee from running, normal bugs flee from walking within ~3 m, and the dragonfly flees from walking within 4.6 m. The jetpack scares everything nearby. Fled or caught bugs come back later.
+- Catch: the astronaut turns to the camera and holds the bug up in a glass jar (wings folded, glowbugs keep blinking), then the catch card shows size in mm.
+- Field Journal (C): Fish, Bugs and Finds tabs. Caught entries show a portrait, best size and rarity. Uncaught ones show a silhouette and a habitat hint ("Around rocks", "Near water · night"). Finds counts shells, shards and mornings. The first catch shows a hint to press C.
+- Camera spring arm now covers trees as well as bushes.
+
+**Bugs fixed while testing**
+- Butterflies all had NaN positions: I stored the species in `f.sp`, which was already their speed. Renamed the speed to `spd`.
+- No catches: the swing plane went through the hand, about 0.4 m off-centre. Then thin-hoop tests missed when a rock nudged the player. Now it uses a scoop zone.
+- Glowbug wings crashed the flee code (different wing format).
+- Journal clicks were swallowed by the HUD layer (pointer-events).
+
+**Tests**: dev/tests/bugs.py catches monarch, beetle, dragonfly, ladybird and glowbug (night) twice in a row. It also checks that running at a dragonfly makes it flee and that the journal opens and closes, with no errors. Close-up renders via `__t.snap`. Regression passes.
+
+**Own feedback / next**: the GPU pane was throttled (1.5 fps), so the net's feel isn't verified by hand on a real GPU yet. Dragonfly wings could use a little colour. First person mostly shows the big gloves when looking down, so small bugs are hard to see in FP. That needs its own pass.
