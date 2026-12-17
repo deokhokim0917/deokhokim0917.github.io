@@ -875,7 +875,7 @@ document.addEventListener('mousemove',e=>{if(document.pointerLockElement!==cv)re
 document.addEventListener('pointerlockchange',()=>{const on=document.pointerLockElement===cv;$('lockhint').style.opacity=on||mode!=='play'&&mode!=='inside'?0:1;$('cross').style.opacity=on&&fp?1:0});
 function look(dx,dy,k){if(fp){fpYawDelta(-dx*.0022*k);fpP=Math.max(-1.35,Math.min(1.35,fpP-dy*.0021*k))}else if(mode==='play'){cam.fwd.applyAxisAngle(up(),-dx*.0028*k);cam.pitch=Math.max(.08,Math.min(1.3,cam.pitch+dy*.0024*k))}}
 function fpYawDelta(a){if(mode==='inside')iyaw+=a;else cam.fwd.applyAxisAngle(up(),a)}
-let fp=false,fpP=0,iyaw=Math.PI;function setView(v){fp=v;$('bview').textContent=fp?'3rd person':'1st person';astro.visible=MODEL.ready?true:(!fp||mode==='preview');if(MODEL.ready){MODEL.helmet.visible=!fp;MODEL.pack.visible=!fp}fpP=0;if(inside)for(const k in rooms)if(rooms[k].front)rooms[k].front.visible=fp;$('cross').style.opacity=fp&&document.pointerLockElement===cv?1:0}
+let fp=false,fpP=0,iyaw=Math.PI;function setView(v){fp=v;$('bview').textContent=fp?'3rd person':'1st person';astro.visible=MODEL.ready?true:(!fp||mode==='preview');if(MODEL.ready){MODEL.helmet.visible=!fp;MODEL.pack.visible=!fp;if(!fp)for(const sd of['.L','.R'])MODEL.b['LowerArm'+sd].scale.setScalar(1)}fpP=0;if(inside)for(const k in rooms)if(rooms[k].front)rooms[k].front.visible=fp;$('cross').style.opacity=fp&&document.pointerLockElement===cv?1:0}
 $('bview').onclick=()=>setView(!fp);
 cv.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;look(dx,dy,2.2)});
 cv.addEventListener('pointerup',()=>drag=null);cv.addEventListener('pointercancel',()=>drag=null);
@@ -1327,7 +1327,7 @@ const HANDS=(()=>{const H=new THREE.Group();H.visible=false;const sleeveM=fabric
    X.wrist.rotation.x=Math.sin(tt*1.3+s_)*.03-(drive?.3:0);X.wrist.rotation.z=s_*.15}}}})();
 function stepHands(dt,root){HANDS.step(dt,root);if(MODEL.ready&&fp&&(mode==='play'||mode==='inside')&&tween>=1&&!MAP.on)fpBody(dt)}
 // true first person: the camera sits in the real character's head; its own arms are posed in view
-const FPS={pos:new V3(),init:false,lagX:0,lagY:0,prev:new V3(),cf:new V3(),o:{up:.3,fw:.16}};window.__fps=FPS;
+const FPS={pos:new V3(),init:false,lagX:0,lagY:0,prev:new V3(),cf:new V3(),o:{up:.3,fw:.16},t:{hx:.3,hy:-.33,hz:-.55,ex:.42,ey:-.55,ez:-.12,s:.72}};window.__fps=FPS;
 function fpBody(dt){const M=MODEL;astro.updateMatrixWorld(true);const head=M.b.Head,hp=new V3().setFromMatrixPosition(head.matrixWorld);
  const upv=astro.position.clone().normalize();if(mode==='inside')upv.set(0,1,0);camera.getWorldDirection(FPS.cf);
  const O=FPS.o;const want=hp.addScaledVector(upv,O.up).addScaledVector(new V3().copy(FPS.cf).projectOnPlane(upv).normalize(),O.fw);
@@ -1339,7 +1339,7 @@ function fpBody(dt){const M=MODEL;astro.updateMatrixWorld(true);const head=M.b.H
  if(mode==='play'&&pl.swim)return;// swim strokes keep their own arms
  const jet=mode==='play'&&jetOn,air=mode==='play'&&!pl.ground,drive=mode==='play'&&DRIVE.on;
  const C=(x,y,z)=>camera.localToWorld(new V3(x,y,z));
- for(const [sd,side] of[[-1,'.L'],[1,'.R']]){const alt=sd>0?0:Math.PI;let hx=sd*.2,hy=-.24,hz=-.5,ex=sd*.3,ey=-.42,ez=-.2;
+ const T=FPS.t;for(const [sd,side] of[[-1,'.L'],[1,'.R']]){const alt=sd>0?0:Math.PI;let hx=sd*T.hx,hy=T.hy,hz=T.hz,ex=sd*T.ex,ey=T.ey,ez=T.ez;M.b['LowerArm'+side].scale.setScalar(T.s);
   hy+=-Math.abs(Math.cos(ph))*.014*w+Math.sin(tt*1.6)*.004*(1-w)+FPS.lagY;hx+=Math.sin(ph)*.008*w+FPS.lagX;hz+=Math.sin(ph+alt)*(.02+.05*run)*w;
   if(drive){hx=sd*.17;hy=-.27;hz=-.55}if(air){hy-=.02}if(jet){hx=sd*.34;hy=-.3;hz=-.42;ex=sd*.38}
   limb(side,'UpperArm','LowerArm','Middle1',C(ex,ey,ez),C(hx,hy,hz))}}
