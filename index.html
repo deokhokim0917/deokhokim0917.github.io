@@ -740,7 +740,7 @@ const MODEL={ready:false};
   m.scale.setScalar(.72);astro.add(m);body.visible=false;
   const mixer=new THREE.AnimationMixer(m),act={};for(const c of g.animations)act[c.name]=mixer.clipAction(c);
   for(const n of['Jump','Jump_Land'])if(act[n]){act[n].setLoop(THREE.LoopOnce);act[n].clampWhenFinished=true}
-  const b={};for(const n of['Hips','Torso','Neck','Head','UpperArm.L','LowerArm.L','UpperArm.R','LowerArm.R','Middle1.L','Middle1.R','UpperLeg.L','LowerLeg.L','UpperLeg.R','LowerLeg.R','Foot.L','Foot.R'])b[n]=m.getObjectByName(n);
+  const b={};for(const n of['Hips','Torso','Neck','Head','UpperArm.L','LowerArm.L','UpperArm.R','LowerArm.R','Middle1.L','Middle1.R','UpperLeg.L','LowerLeg.L','UpperLeg.R','LowerLeg.R','Foot.L','Foot.R'])b[n]=m.getObjectByName(n)||m.getObjectByName(n.replace('.',''));
   Object.assign(MODEL,{ready:true,m,mixer,act,cur:null,air:0,landT:0,wasAir:false,lean:0,lastFwd:new V3(0,0,1),b,helmet:H,pack:P,swimK:0});
   window.__model=MODEL},undefined,e=>console.warn('astronaut model failed, using built-in one',e))}
 /* ---------- procedural pose layer: aims the real skeleton's bones so new motions use the same character ---------- */
@@ -748,7 +748,7 @@ const _pa=new V3(),_pb=new V3(),_pc=new V3(),_q1=new THREE.Quaternion(),_q2=new 
 function aimBone(bone,child,target,w=1){bone.updateWorldMatrix(true,false);child.updateWorldMatrix(false,false);const bp=_pa.setFromMatrixPosition(bone.matrixWorld),cp=_pb.setFromMatrixPosition(child.matrixWorld);
  const cur=cp.sub(bp).normalize(),want=_pc.copy(target).sub(bp);if(want.lengthSq()<1e-8)return;want.normalize();_q1.setFromUnitVectors(cur,want);if(w<1)_q1.slerpQuaternions(_qI,_q1,w);
  bone.getWorldQuaternion(_q2);_q1.multiply(_q2);bone.parent.getWorldQuaternion(_q3).invert();bone.quaternion.copy(_q3.multiply(_q1));bone.updateWorldMatrix(false,true)}
-function limb(side,upper,lower,tip,elbowW,handW,w=1){const B=MODEL.b;aimBone(B[upper+side],B[lower+side],elbowW,w);aimBone(B[lower+side],B[tip+side],handW,w)}
+function limb(side,upper,lower,tip,elbowW,handW,w=1){const B=MODEL.b;if(!B[upper+side]||!B[lower+side]||!B[tip+side])return;aimBone(B[upper+side],B[lower+side],elbowW,w);aimBone(B[lower+side],B[tip+side],handW,w)}
 function playA(n,fade=.22,ts=1){const M=MODEL,a=M.act[n];if(!a)return;a.setEffectiveTimeScale(ts);if(M.cur===a)return;a.reset().setEffectiveWeight(1).fadeIn(fade).play();if(M.cur)M.cur.fadeOut(fade);M.cur=a}
 function animModel(dt,t,o){const M=MODEL;
  if(!o.ground){M.air+=dt;M.wasAir=true;if(o.jet)playA('Jump_Idle',.25,1.4);else if(M.air<.45&&o.vy>0)playA('Jump',.08,1.3);else playA('Jump_Idle',.3)}
