@@ -740,8 +740,15 @@ const MODEL={ready:false};
   m.scale.setScalar(.72);astro.add(m);body.visible=false;
   const mixer=new THREE.AnimationMixer(m),act={};for(const c of g.animations)act[c.name]=mixer.clipAction(c);
   for(const n of['Jump','Jump_Land'])if(act[n]){act[n].setLoop(THREE.LoopOnce);act[n].clampWhenFinished=true}
-  Object.assign(MODEL,{ready:true,m,mixer,act,cur:null,air:0,landT:0,wasAir:false,lean:0,lastFwd:new V3(0,0,1)});
+  const b={};for(const n of['Hips','Torso','Neck','Head','UpperArm.L','LowerArm.L','UpperArm.R','LowerArm.R','Middle1.L','Middle1.R','UpperLeg.L','LowerLeg.L','UpperLeg.R','LowerLeg.R','Foot.L','Foot.R'])b[n]=m.getObjectByName(n);
+  Object.assign(MODEL,{ready:true,m,mixer,act,cur:null,air:0,landT:0,wasAir:false,lean:0,lastFwd:new V3(0,0,1),b,helmet:H,pack:P,swimK:0});
   window.__model=MODEL},undefined,e=>console.warn('astronaut model failed, using built-in one',e))}
+/* ---------- procedural pose layer: aims the real skeleton's bones so new motions use the same character ---------- */
+const _pa=new V3(),_pb=new V3(),_pc=new V3(),_q1=new THREE.Quaternion(),_q2=new THREE.Quaternion(),_q3=new THREE.Quaternion(),_qI=new THREE.Quaternion();
+function aimBone(bone,child,target,w=1){bone.updateWorldMatrix(true,false);child.updateWorldMatrix(false,false);const bp=_pa.setFromMatrixPosition(bone.matrixWorld),cp=_pb.setFromMatrixPosition(child.matrixWorld);
+ const cur=cp.sub(bp).normalize(),want=_pc.copy(target).sub(bp);if(want.lengthSq()<1e-8)return;want.normalize();_q1.setFromUnitVectors(cur,want);if(w<1)_q1.slerpQuaternions(_qI,_q1,w);
+ bone.getWorldQuaternion(_q2);_q1.multiply(_q2);bone.parent.getWorldQuaternion(_q3).invert();bone.quaternion.copy(_q3.multiply(_q1));bone.updateWorldMatrix(false,true)}
+function limb(side,upper,lower,tip,elbowW,handW,w=1){const B=MODEL.b;aimBone(B[upper+side],B[lower+side],elbowW,w);aimBone(B[lower+side],B[tip+side],handW,w)}
 function playA(n,fade=.22,ts=1){const M=MODEL,a=M.act[n];if(!a)return;a.setEffectiveTimeScale(ts);if(M.cur===a)return;a.reset().setEffectiveWeight(1).fadeIn(fade).play();if(M.cur)M.cur.fadeOut(fade);M.cur=a}
 function animModel(dt,t,o){const M=MODEL;
  if(!o.ground){M.air+=dt;M.wasAir=true;if(o.jet)playA('Jump_Idle',.25,1.4);else if(M.air<.45&&o.vy>0)playA('Jump',.08,1.3);else playA('Jump_Idle',.3)}
@@ -749,8 +756,18 @@ function animModel(dt,t,o){const M=MODEL;
   if(M.landT<=0){R_ant.idleT=o.sp<.15?R_ant.idleT+dt:0;if(R_ant.idleT>17)R_ant.idleT=0;
    if(o.sp<.15)playA(R_ant.idleT>6&&R_ant.idleT<9.2?'Wave':'Idle',.35);else if(o.sp<3.4)playA('Walk',.2,THREE.MathUtils.clamp(o.sp/2.2,.6,1.6));else playA('Run',.2,THREE.MathUtils.clamp(o.sp/6,.75,1.5))}}
  if(o.fwd){const cr=M.lastFwd.clone().cross(o.fwd),yr=Math.asin(THREE.MathUtils.clamp(cr.length(),-1,1))*Math.sign(cr.dot(o.up||UPY))/Math.max(dt,1e-3);M.lastFwd.copy(o.fwd);M.lean+=(THREE.MathUtils.clamp(yr,-4,4)*Math.min(1,o.sp/4)-M.lean)*Math.min(1,dt*5);M.m.rotation.z=-M.lean*.06}
- M.mixer.update(dt)}
-function poseAstro(dt,t,o){if(MODEL.ready){animModel(dt,t,o);return}// o:{sp,ground,vy,jet,phase,inside}
+ M.mixer.update(dt);
+ // swimming: float, freestyle strokes when moving, treading water when still
+ M.swimK+=((o.swim?1:0)-M.swimK)*Math.min(1,dt*4);const mv=o.swim?Math.min(1,(o.swimSp||0)/1.8):0;M.swimMv=(M.swimMv||0)+(mv-(M.swimMv||0))*Math.min(1,dt*3);
+ M.m.rotation.x=M.swimMv*1.2*M.swimK;M.m.position.y=M.swimMv*M.swimK*.9;M.m.position.z=-M.swimMv*M.swimK*.5;
+ if(M.swimK>.05){M.m.updateMatrixWorld(true);const k=M.swimK,ph=(M.swimPh=(M.swimPh||0)+dt*(2.2+(o.swimSp||0)*1.1)),L=(x,y,z)=>M.m.localToWorld(new V3(x,y,z));
+  for(const [sd,side] of[[1,'.L'],[-1,'.R']]){const a=ph+(sd>0?0:Math.PI),mvk=M.swimMv;
+   // freestyle: reach over the head, pull down under the body; treading: slow sculls out to the side
+   const fx=sd*(.55-.15*Math.cos(a)),fy=1.75+Math.cos(a)*.95,fz=.25+Math.sin(a)*.55;const tx=sd*(1.0+Math.sin(ph*1.4+sd)*.15),ty=1.45,tz=.35+Math.cos(ph*1.4+sd)*.3;
+   const hx=THREE.MathUtils.lerp(tx,fx,mvk),hy=THREE.MathUtils.lerp(ty,fy,mvk),hz=THREE.MathUtils.lerp(tz,fz,mvk);
+   limb(side,'UpperArm','LowerArm','Middle1',L(hx*.75+sd*.12,(hy+1.75)/2+.05,hz*.6-.1),L(hx,hy,hz),k);
+   const kick=Math.sin(ph*2.2+(sd>0?0:Math.PI));limb(side,'UpperLeg','LowerLeg','Foot',L(sd*.2,.45,.15+kick*.18*mvk+Math.sin(ph+sd)*.12*(1-mvk)),L(sd*.22,-.15,.05+kick*.3*mvk+Math.sin(ph*1.3+sd)*.2*(1-mvk)),k)}}}
+function poseAstro(dt,t,o){if(MODEL.ready){if(o.swim){o={...o,ground:true,swimSp:o.sp,sp:0};R_ant.idleT=0}animModel(dt,t,o);return}// o:{sp,ground,vy,jet,phase,inside}
  const k=1-Math.exp(-16*dt),kk=1-Math.exp(-9*dt),D=(ob,ax,v,kf=k)=>{ob.rotation[ax]+=(v-ob.rotation[ax])*kf};
  const w=Math.min(1.3,o.sp/3.4),run=THREE.MathUtils.clamp((o.sp-4.2)/2.5,0,1),ph=o.phase,idle=Math.max(0,1-o.sp/.6);
  const air=!o.ground,up=o.vy>0;let fingerC=.55+run*.6;
@@ -791,6 +808,17 @@ const blob=new THREE.Mesh(new THREE.CircleGeometry(.55,24),new THREE.MeshBasicMa
 const dustTex=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');for(let k=0;k<7;k++){const x=40+Math.random()*48,y=40+Math.random()*48,r=26+Math.random()*24;const gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,'rgba(255,255,255,.55)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,128,128)}const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t})();
 const dust=[];for(let i=0;i<40;i++){const d=new THREE.Sprite(new THREE.SpriteMaterial({map:dustTex,color:0xe6d6b8,transparent:true,opacity:0,depthWrite:false,rotation:Math.random()*6}));scene.add(d);dust.push({d,life:0,v:new V3(),sp:0})}let dustI=0,dustT=0;
 function puff(pos,up,speed){const p=dust[dustI++%dust.length];p.d.position.copy(pos).addScaledVector(up,.1);p.life=1;p.v.copy(up).multiplyScalar(.35+Math.random()*.3).add(new V3((Math.random()-.5),(Math.random()-.5),(Math.random()-.5)).multiplyScalar(.5));p.sp=(Math.random()-.5)*1.2;p.d.scale.setScalar(.35+speed*.05)}
+/* swimming: ripples around the swimmer, splashes, wake, underwater tint */
+const WATER=(()=>{const rings=[];for(let i=0;i<14;i++){const r=new THREE.Mesh(new THREE.RingGeometry(.3,.36,48),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide}));r.visible=false;scene.add(r);rings.push({r,t:9,life:1.4,grow:2})}
+ const drops=[];const dm=new THREE.MeshStandardMaterial({color:0xe8f6ff,transparent:true,opacity:.9,roughness:.1});for(let i=0;i<40;i++){const d=new THREE.Mesh(new THREE.SphereGeometry(.035,8,6),dm);d.visible=false;scene.add(d);drops.push({d,v:new V3(),life:0})}
+ let ri=0,di=0,rT=0,stT=0;
+ const ring=(pos,size=1,life=1.4)=>{const R_=rings[ri++%rings.length];R_.t=0;R_.life=life;R_.grow=size;R_.r.visible=true;const d=pos.clone().normalize();placeOn(R_.r,d,null,0);R_.r.position.copy(d).multiplyScalar(SEA+.06);R_.r.rotateX(-Math.PI/2)};
+ const splash=(pos,n=1)=>{const d=pos.clone().normalize();ring(pos,1.6*n,1.6);for(let k=0;k<Math.round(10*n);k++){const D=drops[di++%drops.length];D.life=1;D.d.visible=true;D.d.position.copy(d).multiplyScalar(SEA+.05);D.v.copy(d).multiplyScalar(2+Math.random()*2.2*n).add(tangent(randDir(),d).multiplyScalar(.8+Math.random()*1.2))}};
+ const step=(dt,sp,u)=>{for(const r of rings){if(r.t>r.life){r.r.visible=false;continue}r.t+=dt;r.r.scale.setScalar(1+r.t*r.grow);r.r.material.opacity=.55*(1-r.t/r.life)}
+  for(const D of drops){if(D.life<=0)continue;D.life-=dt;const n=D.d.position.clone().normalize();D.v.addScaledVector(n,-9*dt);D.d.position.addScaledVector(D.v,dt);if(D.d.position.length()<SEA||D.life<=0){D.life=0;D.d.visible=false}}
+  if(pl.swim!==pl.wasSwim){if(pl.swim)splash(astro.position,1.1);pl.wasSwim=pl.swim}if(!pl.swim)return;rT-=dt;if(rT<0){rT=sp>.5?.35:1.1;ring(astro.position,sp>.5?1.2:.7,sp>.5?1.2:1.8)}
+  stT-=dt;if(sp>.6&&stT<0){stT=.55;const p=astro.position.clone().addScaledVector(pl.fwd,.55);const d=p.clone().normalize();for(let k=0;k<4;k++){const D=drops[di++%drops.length];D.life=.7;D.d.visible=true;D.d.position.copy(d).multiplyScalar(SEA+.05);D.v.copy(d).multiplyScalar(1.2+Math.random()).add(tangent(randDir(),d).multiplyScalar(.5))}}};
+ return {ring,splash,step}})();
 /* tyre tracks and boot prints that press into the ground and fade */
 const MARKS=(()=>{const mk=(draw)=>{const c=document.createElement('canvas');c.width=64;c.height=128;draw(c.getContext('2d'));const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t};
  const tread=mk(g=>{for(let y=0;y<128;y+=16){g.fillStyle='rgba(50,36,22,.75)';g.fillRect(6,y+2,52,8)}g.fillStyle='rgba(50,36,22,.35)';g.fillRect(0,0,64,128)});
@@ -838,7 +866,7 @@ prompt.onclick=()=>{if(nearS&&!inside)enter(nearS)};
 addEventListener('keydown',e=>{if(mode==='preview')return;keys[e.code]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();
  if(e.code==='KeyE'||e.code==='Enter'){if(inside){openS?closeCard():openCard(inside.s)}else if(DRIVE.on)exitRover();else if(DRIVE.near)enterRover();else if(nearS)enter(nearS)}if(e.code==='Escape'){if(inside&&!openS)leave();closeCard();$('places').classList.remove('on')}
  if(e.code==='KeyV'&&!e.repeat)setView(!fp);
- if(e.code==='Space'&&pl.ground&&!inside){pl.vy=6.2;pl.ground=false;jumpT=0;sfxJump()}
+ if(e.code==='Space'&&pl.ground&&!inside&&!pl.swim){pl.vy=6.2;pl.ground=false;jumpT=0;sfxJump()}
  if(/Key[WASD]|Arrow/.test(e.code)){target=null;$('help').style.opacity=0}});
 addEventListener('keyup',e=>{keys[e.code]=false});
 let drag=null;const cv=renderer.domElement;
@@ -847,7 +875,7 @@ document.addEventListener('mousemove',e=>{if(document.pointerLockElement!==cv)re
 document.addEventListener('pointerlockchange',()=>{const on=document.pointerLockElement===cv;$('lockhint').style.opacity=on||mode!=='play'&&mode!=='inside'?0:1;$('cross').style.opacity=on&&fp?1:0});
 function look(dx,dy,k){if(fp){fpYawDelta(-dx*.0022*k);fpP=Math.max(-1.35,Math.min(1.35,fpP-dy*.0021*k))}else if(mode==='play'){cam.fwd.applyAxisAngle(up(),-dx*.0028*k);cam.pitch=Math.max(.08,Math.min(1.3,cam.pitch+dy*.0024*k))}}
 function fpYawDelta(a){if(mode==='inside')iyaw+=a;else cam.fwd.applyAxisAngle(up(),a)}
-let fp=false,fpP=0,iyaw=Math.PI;function setView(v){fp=v;$('bview').textContent=fp?'3rd person':'1st person';astro.visible=!fp||mode==='preview';fpP=0;if(inside)for(const k in rooms)if(rooms[k].front)rooms[k].front.visible=fp;$('cross').style.opacity=fp&&document.pointerLockElement===cv?1:0}
+let fp=false,fpP=0,iyaw=Math.PI;function setView(v){fp=v;$('bview').textContent=fp?'3rd person':'1st person';astro.visible=MODEL.ready?true:(!fp||mode==='preview');if(MODEL.ready){MODEL.helmet.visible=!fp;MODEL.pack.visible=!fp}fpP=0;if(inside)for(const k in rooms)if(rooms[k].front)rooms[k].front.visible=fp;$('cross').style.opacity=fp&&document.pointerLockElement===cv?1:0}
 $('bview').onclick=()=>setView(!fp);
 cv.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;look(dx,dy,2.2)});
 cv.addEventListener('pointerup',()=>drag=null);cv.addEventListener('pointercancel',()=>drag=null);
@@ -1282,7 +1310,7 @@ const HANDS=(()=>{const H=new THREE.Group();H.visible=false;const sleeveM=fabric
   const th=new THREE.Group();th.position.set(-sd*.05,-.005,-.04);th.rotation.y=-sd*.7;wrist.add(th);const tm=new THREE.Mesh(new THREE.CapsuleGeometry(.012,.035,4,10).rotateX(Math.PI/2),gloveM);tm.position.z=-.025;th.add(tm);
   arm.scale.setScalar(.78);arm.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=true}});H.add(arm);return {arm,wrist,fingers,th,sd}};
  const A=[mk(-1),mk(1)];let lagX=0,lagY=0,swing=0;const prev=new V3(0,0,-1),cf=new V3(),cr=new V3(),cu=new V3();
- return {H,A,step(dt,root){const on=fp&&(mode==='play'||mode==='inside')&&!MAP.on&&tween>=1&&!(mode==='play'&&tourOn);H.visible=on;if(!on)return;if(H.parent!==root)root.add(H);
+ return {H,A,step(dt,root){const on=!MODEL.ready&&fp&&(mode==='play'||mode==='inside')&&!MAP.on&&tween>=1&&!(mode==='play'&&tourOn);H.visible=on;if(!on)return;if(H.parent!==root)root.add(H);
   H.position.copy(camera.position);H.quaternion.copy(camera.quaternion);
   camera.getWorldDirection(cf);cr.set(1,0,0).applyQuaternion(camera.quaternion);cu.set(0,1,0).applyQuaternion(camera.quaternion);const dyaw=cf.clone().sub(prev).dot(cr),dpit=cf.clone().sub(prev).dot(cu);prev.copy(cf);
   lagX+=(THREE.MathUtils.clamp(-dyaw*1.4,-.035,.035)-lagX)*Math.min(1,dt*8);lagY+=(THREE.MathUtils.clamp(-dpit*1.4,-.03,.03)-lagY)*Math.min(1,dt*8);
@@ -1297,7 +1325,24 @@ const HANDS=(()=>{const H=new THREE.Group();H.visible=false;const sleeveM=fabric
    X.arm.rotation.x+=(rx-X.arm.rotation.x)*Math.min(1,dt*10);X.arm.rotation.y+=(ry-X.arm.rotation.y)*Math.min(1,dt*10);X.arm.rotation.z+=(rz-X.arm.rotation.z)*Math.min(1,dt*10);
    const curl=drive?1.25:jet?.15:air?.3:.45+run*.7;X.fingers.forEach((f,i)=>{f.rotation.x+=((i%2?curl*1.1:curl*.8)*-1-f.rotation.x)*Math.min(1,dt*10)});X.th.rotation.x+=(-curl*.5-X.th.rotation.x)*Math.min(1,dt*10);
    X.wrist.rotation.x=Math.sin(tt*1.3+s_)*.03-(drive?.3:0);X.wrist.rotation.z=s_*.15}}}})();
-function stepHands(dt,root){HANDS.step(dt,root)}
+function stepHands(dt,root){HANDS.step(dt,root);if(MODEL.ready&&fp&&(mode==='play'||mode==='inside')&&tween>=1&&!MAP.on)fpBody(dt)}
+// true first person: the camera sits in the real character's head; its own arms are posed in view
+const FPS={pos:new V3(),init:false,lagX:0,lagY:0,prev:new V3(),cf:new V3()};
+function fpBody(dt){const M=MODEL;astro.updateMatrixWorld(true);const head=M.b.Head,hp=new V3().setFromMatrixPosition(head.matrixWorld);
+ const upv=astro.position.clone().normalize();if(mode==='inside')upv.set(0,1,0);camera.getWorldDirection(FPS.cf);
+ const want=hp.addScaledVector(upv,.17).addScaledVector(new V3().copy(FPS.cf).projectOnPlane(upv).normalize(),.09);
+ if(!FPS.init||FPS.pos.distanceTo(want)>1.5){FPS.pos.copy(want);FPS.init=true}else FPS.pos.lerp(want,1-Math.exp(-dt*22));
+ camera.position.copy(FPS.pos);camera.lookAt(FPS.pos.clone().add(FPS.cf));camera.updateMatrixWorld(true);
+ const cr=new V3(1,0,0).applyQuaternion(camera.quaternion),cu=new V3(0,1,0).applyQuaternion(camera.quaternion);const d=FPS.cf.clone().sub(FPS.prev);FPS.prev.copy(FPS.cf);
+ FPS.lagX+=(THREE.MathUtils.clamp(-d.dot(cr)*1.3,-.04,.04)-FPS.lagX)*Math.min(1,dt*8);FPS.lagY+=(THREE.MathUtils.clamp(-d.dot(cu)*1.3,-.03,.03)-FPS.lagY)*Math.min(1,dt*8);
+ const sp=mode==='inside'?inVel.length():(DRIVE.on?0:pl.vel.length()),w=Math.min(1,sp/5),run=THREE.MathUtils.clamp((sp-4.5)/3,0,1),ph=pl.walk,tt=performance.now()/1000;
+ if(mode==='play'&&pl.swim)return;// swim strokes keep their own arms
+ const jet=mode==='play'&&jetOn,air=mode==='play'&&!pl.ground,drive=mode==='play'&&DRIVE.on;
+ const C=(x,y,z)=>camera.localToWorld(new V3(x,y,z));
+ for(const [sd,side] of[[-1,'.L'],[1,'.R']]){const alt=sd>0?0:Math.PI;let hx=sd*.2,hy=-.24,hz=-.5,ex=sd*.3,ey=-.42,ez=-.2;
+  hy+=-Math.abs(Math.cos(ph))*.014*w+Math.sin(tt*1.6)*.004*(1-w)+FPS.lagY;hx+=Math.sin(ph)*.008*w+FPS.lagX;hz+=Math.sin(ph+alt)*(.02+.05*run)*w;
+  if(drive){hx=sd*.17;hy=-.27;hz=-.55}if(air){hy-=.02}if(jet){hx=sd*.34;hy=-.3;hz=-.42;ex=sd*.38}
+  limb(side,'UpperArm','LowerArm','Middle1',C(ex,ey,ez),C(hx,hy,hz))}}
 const clock=new THREE.Clock();let t=0,nearS=null;const _v=new V3(),_w=new V3(),camPos=new V3(),camLook=new V3(),pvPos=new V3(),pvLook=new V3();
 const SUN0=new V3(.6,.55,.58).normalize();
 renderer.compile(scene,camera);$('load').style.opacity=0;
@@ -1323,16 +1368,17 @@ function frame(){requestAnimationFrame(frame);const rawDt=clock.getDelta();const
   if(dist<.35&&!via){pl.vel.set(0,0,0);const s=target;target=null;enter(s);pl.fwd.copy(tangent(s.dir.clone().sub(u.clone().multiplyScalar(s.dir.dot(u))),u))}else{move.copy(toward).multiplyScalar(Math.min(1,dist/1.2+.35));
    cam.fwd.lerp(toward,1-Math.exp(-1.5*dt));tangent(cam.fwd,u)}}
  else if(Math.abs(ix)+Math.abs(iz)>.05){move.addScaledVector(cam.fwd,iz).addScaledVector(right,ix);if(move.length()>1)move.normalize()}
- const run=keys.ShiftLeft||keys.ShiftRight||target?1.6:1;const speed=5*run;
+ const depth0=SEA-groundH(u);pl.swim=depth0>.95&&!DRIVE.on;const wade=!pl.swim&&depth0>.1;
+ const run=keys.ShiftLeft||keys.ShiftRight||target?1.6:1;const speed=(pl.swim?2.3:wade?3.4:5)*run;
  pl.vel.lerp(move.multiplyScalar(speed),1-Math.exp(-(pl.ground?10:2.2)*dt));
  const sp=pl.vel.length();
  if(sp>.01){const step=pl.vel.clone().multiplyScalar(dt);const axis=new V3().crossVectors(u,step).normalize();const ang=step.length()/R;
   const before=pl.p.clone();pl.p.applyAxisAngle(axis,ang);cam.fwd.applyAxisAngle(axis,ang);pl.fwd.applyAxisAngle(axis,ang);pl.vel.applyAxisAngle(axis,ang);
-  const nu=pl.p.clone().normalize();if(groundH(nu)<SEA+.05&&!target){pl.p.copy(before);pl.vel.multiplyScalar(0)}collide();
+  collide();
   pl.fwd.lerp(tangent(pl.vel.clone(),pl.p.clone().normalize()),1-Math.exp(-12*dt))}
- const u2=up();tangent(pl.fwd,u2);tangent(cam.fwd,u2);
+ const u2=up();tangent(pl.fwd,u2);tangent(cam.fwd,u2);if(fp&&MODEL.ready&&!DRIVE.on&&!target)pl.fwd.copy(cam.fwd);
  // vertical
- const gh=Math.max(surfH(u2),target?SEA-.25:-1e9);
+ const swimLvl=SEA-1.22;const gh=pl.swim?Math.max(surfH(u2),swimLvl):Math.max(surfH(u2),target?SEA-.25:-1e9);if(pl.swim&&pl.y<0){pl.y=0}if(pl.swim&&!pl.ground&&pl.vy<0&&pl.y<.05){pl.ground=true;pl.vy=0;pl.y=0;WATER.splash(astro.position,1.4)}
  jetOn=false;if(!pl.ground){jumpT+=dt;if(keys.Space&&fuel>0&&jumpT>.22){pl.vy=Math.min(pl.vy+15*dt,3.6);fuel-=dt;jetOn=true}
   pl.vy-=GRAV*dt;pl.y+=pl.vy*dt;if(pl.y<=0){const hard=pl.vy;pl.y=0;pl.vy=0;pl.ground=true;if(hard<-4.5){squash=Math.min(.22,-hard*.025);for(let i=0;i<10;i++){const a=i/10*Math.PI*2;const off=pl.fwd.clone().applyAxisAngle(u2,a).multiplyScalar(.45);puff(astro.position.clone().add(off),u2.clone().add(off.multiplyScalar(2)).normalize(),4)}}}}
  else fuel=Math.min(FUEL,fuel+dt*1.6);
@@ -1341,8 +1387,8 @@ function frame(){requestAnimationFrame(frame);const rawDt=clock.getDelta();const
  // ---- astronaut pose ----
  placeOn(astro,u2,pl.fwd,pl.y);astro.position.copy(u2).multiplyScalar(gh+pl.y);
  if(DRIVE.on){rover.seat.updateWorldMatrix(true,false);astro.quaternion.copy(rover.g.quaternion);astro.position.copy(new V3(0,.62,-.15).applyMatrix4(rover.g.matrixWorld));R_ant.idleT=0}
- pl.walk+=sp*dt*2.4;{const si=Math.floor(pl.walk/Math.PI);if(si!==pl.si&&pl.ground&&sp>.6&&!DRIVE.on&&!inside){pl.si=si;const side=new V3().crossVectors(pl.fwd,u2).normalize();const d=astro.position.clone().addScaledVector(side,si%2?.13:-.13).normalize();if(groundH(d)>SEA+.05)MARKS.add(MARKS.F,d,pl.fwd,t)}}dustT-=dt;if(sp>3.2&&pl.ground&&dustT<0){dustT=.09;puff(astro.position.clone().addScaledVector(pl.fwd,-.3),u2,sp)}
- squash=Math.max(0,squash-dt*1.2);poseAstro(dt,t,{sp:DRIVE.on?0:sp,ground:pl.ground,vy:pl.vy,jet:jetOn,phase:pl.walk,fwd:pl.fwd,up:u2});
+ pl.walk+=sp*dt*2.4;{const si=Math.floor(pl.walk/Math.PI);if(si!==pl.si&&pl.ground&&sp>.6&&!DRIVE.on&&!inside&&!pl.swim){pl.si=si;const side=new V3().crossVectors(pl.fwd,u2).normalize();const d=astro.position.clone().addScaledVector(side,si%2?.13:-.13).normalize();if(groundH(d)>SEA+.05)MARKS.add(MARKS.F,d,pl.fwd,t)}}dustT-=dt;if(sp>3.2&&pl.ground&&dustT<0){dustT=.09;puff(astro.position.clone().addScaledVector(pl.fwd,-.3),u2,sp)}
+ squash=Math.max(0,squash-dt*1.2);if(mode==='play')WATER.step(dt,sp,u2);poseAstro(dt,t,{swim:pl.swim,sp:DRIVE.on?0:sp,ground:pl.ground,vy:pl.vy,jet:jetOn,phase:pl.walk,fwd:pl.fwd,up:u2});
  blob.visible=!DRIVE.on;blob.position.y=-pl.y/astro.scale.x+.03;blob.material.opacity=.28/(1+pl.y*.9);blob.scale.setScalar(1/(1+pl.y*.25));
  jetFX(jetOn,dt,u2);
  // ---- near a building? ----
