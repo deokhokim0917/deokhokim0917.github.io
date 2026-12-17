@@ -84,3 +84,18 @@ First person in open ground and looking down. Wading, then swimming in a lake (3
 **Tests**: dev/tests/bugs.py catches monarch, beetle, dragonfly, ladybird and glowbug (night) twice in a row. It also checks that running at a dragonfly makes it flee and that the journal opens and closes, with no errors. Close-up renders via `__t.snap`. Regression passes.
 
 **Own feedback / next**: the GPU pane was throttled (1.5 fps), so the net's feel isn't verified by hand on a real GPU yet. Dragonfly wings could use a little colour. First person mostly shows the big gloves when looking down, so small bugs are hard to see in FP. That needs its own pass.
+
+## Day 5 — Dec 17 · Fruit trees + Pockets
+**Built**
+- Fruit trees: every oak near home grows three fruit of one kind. There are four original kinds: Moon Peach (fuzzy, matte), Comet Plum, Nova Apple and Star Pear (glossy), each with its own lathe or sculpted shape, blush colour, stem and leaf. The hanging fruit are instanced, one draw call per kind.
+- Shake (E at an oak): the astronaut pushes the trunk with both hands, and that one tree's trunk and leaves sway via an instance-matrix wobble that dies away. The fruit drop one after another, fall, tumble, bounce with a thud and settle as pickups. Fruit regrows after one day (6 min), or by the next morning if you sleep. An empty tree says "Nothing fell… the fruit grows back tomorrow".
+- Pockets (I): 20 slots with stacks of 10, like Animal Crossing. Shells, shards and fruit all go there now (old saves are migrated). When full you get "Your pockets are full!". Click an item for its note, then Eat (fruit) or Drop (puts it back on the ground in front of you as a pickup).
+- Eating: the astronaut raises the fruit to the visor with a crunch. Jetpack fuel becomes 2.2× for 2 minutes.
+- Field Journal Finds tab now includes the four fruits.
+- Camera: when obstacles squeeze it closer than 75% of its distance it rises and looks down over the helmet, and it never gets closer than 30%.
+
+**Bugs fixed while testing**: the shake's "fired" flag lived on the tree, so a tree could only be shaken once; it now resets with each action. The test hook was counting the tree's own trunk as an obstacle.
+
+**Tests**: dev/tests/fruit.py covers the shake prompt, three plums falling and landing, walking to and picking each (pockets plum:3), shaking the empty tree (correct message), the pockets UI, eating (boost 120 s, fuel 1.1 → 2.42), and dropping (back on the ground, pick-up prompt). No errors.
+
+**Own feedback / next**: by a tree you mostly see its canopy. A proper fix is fading foliage near the camera (shader dither), which is worth doing in the visuals week. GPU check pending; the pane was hidden.
