@@ -1188,7 +1188,7 @@ const balls=[];{const cols=[0xe9785c,0x4a6fa5];for(let i=0;i<2;i++){const r=.38+
 function stepBalls(dt){for(const b of balls){const d=b.p.clone().normalize();b.v.addScaledVector(d,-GRAV*1.2*dt);b.p.addScaledVector(b.v,dt);
   const n=b.p.clone().normalize(),g=Math.max(groundH(n),SEA-.1)+b.r;
   if(b.p.length()<g){b.p.setLength(g);const vn=b.v.dot(n);if(vn<0)b.v.addScaledVector(n,-vn*1.62);const tv=b.v.clone().addScaledVector(n,-b.v.dot(n));b.v.addScaledVector(tv,-Math.min(1,dt*.9))}
-  for(const c of colliders){const ad=angDist(n,c.dir)*R;if(ad<c.r+b.r*.6&&c.r>1){const away=tangent(n.clone().sub(c.dir),n);const vin=b.v.dot(away);if(vin<0)b.v.addScaledVector(away,-vin*1.7);b.p.applyAxisAngle(new V3().crossVectors(c.dir,n).normalize(),.02)}}
+  for(const c of colliders){if(c.off)continue;const ad=angDist(n,c.dir)*R;if(ad<c.r+b.r*.6&&c.r>1){const away=tangent(n.clone().sub(c.dir),n);const vin=b.v.dot(away);if(vin<0)b.v.addScaledVector(away,-vin*1.7);b.p.applyAxisAngle(new V3().crossVectors(c.dir,n).normalize(),.02)}}
   // the astronaut can kick them
   const toB=b.p.clone().sub(astro.position),dist=toB.length();if(dist<b.r+.55&&mode==='play'){const nrm=tangent(toB.clone(),n);const kick=Math.max(2.5,pl.vel.length()*1.4);b.v.addScaledVector(nrm,kick*dt*9).addScaledVector(n,kick*dt*4.5);b.p.addScaledVector(nrm,(b.r+.55-dist)*.5)}
   for(const o of balls){if(o===b)continue;const dd=b.p.clone().sub(o.p),L=dd.length(),mn=b.r+o.r;if(L<mn&&L>1e-4){dd.divideScalar(L);b.p.addScaledVector(dd,(mn-L)*.5);const rel=b.v.clone().sub(o.v).dot(dd);if(rel<0){b.v.addScaledVector(dd,-rel*.9);o.v.addScaledVector(dd,rel*.9)}}}
@@ -1406,7 +1406,7 @@ function stepRover(dt,ix,iz){const r=rover,u=r.d;const MAXF=SPEED.rover,MAXR=SPE
  // steering: rate-limited, softer at speed, bicycle-model yaw
  const want=DRIVE.on?-ix*.5/(1+Math.abs(r.v)*.16):0;r.steer+=THREE.MathUtils.clamp(want-r.steer,-2.2*dt,2.2*dt);const yaw=r.v*Math.tan(r.steer)/WB;
  if(Math.abs(r.v)>.01){r.f.applyAxisAngle(u,yaw*dt);tangent(r.f,u);const ax=new V3().crossVectors(u,r.f).normalize(),a=r.v*dt/R;const nd=u.clone().applyAxisAngle(ax,a).normalize(),nf=r.f.clone().applyAxisAngle(ax,a);
-  const probe=nd.clone().multiplyScalar(R).addScaledVector(nf,Math.sign(r.v)*1.5).normalize();let blocked=groundH(probe)<SEA+.02;for(const c of colliders){if(c.rock)continue;if(c.box){const a=boxPush(c,nd,1.05),b=boxPush(c,u,1.05);if(a&&(!b||a.length()>b.length())){blocked=true;break}continue}const lim=c.r+(c.r>1.2?1.75:1.15);const dn=angDist(nd,c.dir)*R;if(dn<lim&&dn<angDist(u,c.dir)*R){blocked=true;break}}
+  const probe=nd.clone().multiplyScalar(R).addScaledVector(nf,Math.sign(r.v)*1.5).normalize();let blocked=groundH(probe)<SEA+.02;for(const c of colliders){if(c.off)continue;if(c.rock)continue;if(c.box){const a=boxPush(c,nd,1.05),b=boxPush(c,u,1.05);if(a&&(!b||a.length()>b.length())){blocked=true;break}continue}const lim=c.r+(c.r>1.2?1.75:1.15);const dn=angDist(nd,c.dir)*R;if(dn<lim&&dn<angDist(u,c.dir)*R){blocked=true;break}}
   if(blocked)r.v*=-.2;else{r.d.copy(nd);r.f.copy(nf)}}
  // chassis follows the ground; springs add squat, dive and body roll
  r.pitch+=(Math.atan2(hf-hb,WB)-r.pitch)*Math.min(1,dt*9);r.roll+=(Math.atan2(hl-hr,1.9)-r.roll)*Math.min(1,dt*9);
@@ -1610,7 +1610,7 @@ function stepFish(dt){const F=FISH;const on=ACT.kind==='fish';F.g.visible=on;if(
  // fishing line with a little sag
  F.line.visible=F.bob.visible;const sag=D.st==='reel'?.1:.35;for(let i=0;i<N_LINE;i++){const k=i/(N_LINE-1);const p=tip.clone().lerp(bp,k).addScaledVector(u,-Math.sin(k*Math.PI)*sag);F.line.geometry.attributes.position.setXYZ(i,p.x,p.y,p.z)}F.line.geometry.attributes.position.needsUpdate=true}
 const N_LINE=26;
-{const have=new Set(CAM_OCC.map(o=>o));for(const c of colliders){if(c.tree||c.box||c.r<.55)continue;const h=groundH(c.dir);CAM_OCC.push({c:c.dir.clone().multiplyScalar(h+Math.min(2.2,c.r*1.1)),r:c.r*1.05,obs:1})}}
+{const have=new Set(CAM_OCC.map(o=>o));for(const c of colliders){if(c.off)continue;if(c.tree||c.box||c.r<.55)continue;const h=groundH(c.dir);CAM_OCC.push({c:c.dir.clone().multiplyScalar(h+Math.min(2.2,c.r*1.1)),r:c.r*1.05,obs:1})}}
 /* ================= bugs + net ================= */
 const BUGS=[
  {id:'monarch',name:'Sunset Flutter',type:'fly',min:85,max:110,rar:1,shy:0,day:true,where:'Meadows · day',col:['#ff9a7a','#c2387a'],note:'A native skyflutter. Its see-through wings glow gold along every vein, brightest at dusk.'},
@@ -1930,7 +1930,7 @@ addEventListener('keydown',e=>{if(e.code==='KeyI'&&!e.repeat&&(mode==='play'||mo
 addEventListener('keyup',e=>{if(e.code==='KeyF'&&NET.st==='ready'){NET.st='swing';NET.t=0;NET.prev=null;sfxWhoosh()}});
 /* ================= neighbours: Pip (helper robot), Moss (native grazer), Nib (native hopper) ================= */
 const NPCS=(()=>{const list=[];
- const walkable=(d,self,pad=.35)=>{if(groundH(d)<SEA+.12)return false;for(const c of colliders){if(c===self||c.box)continue;if(angDist(d,c.dir)*R<c.r+pad)return false}return true};
+ const walkable=(d,self,pad=.35)=>{if(groundH(d)<SEA+.12)return false;for(const c of colliders){if(c.off)continue;if(c===self||c.box)continue;if(angDist(d,c.dir)*R<c.r+pad)return false}return true};
  const pickNear=(anchor,rad,ok)=>{for(let i=0;i<60;i++){const e=tangent(randDir(),anchor),d=anchor.clone().multiplyScalar(R).addScaledVector(e,Math.random()*rad).normalize();if(ok(d))return d}return null};
  const orientG=(g,d,head,lift)=>{placeOn(g,d,head,lift)};
  // step along the sphere toward a target, turning at a limited rate; returns 'arrived' | 'blocked' | 'moving'
@@ -1958,13 +1958,13 @@ const NPCS=(()=>{const list=[];
   const pts=[];for(let k=0;k<8;k++){const e=tangent(new V3(Math.cos(k*.785),.2,Math.sin(k*.785)),HOME);const d=HOME.clone().multiplyScalar(R).addScaledVector(e,6.5+(k%2)*2.5).normalize();if(groundH(d)>SEA+.3&&free(d,.2))pts.push(d)}if(!pts.length)pts.push(HOME.clone());
   const N={id:'pip',name:'Pip',color:'#2aa7b8',g,body,arms,tipM,glowM,jet,draw,pts,dir:pts[0].clone(),head:tangent(randDir(),pts[0]),st:'patrol',tgt:pts[1%pts.length],wait:0,wave:0,blinkT:2,talkH:1.15,
    voice:{type:'square',f0:620,f1:900,dur:.045,vol:.025},col:{dir:pts[0].clone(),r:.45,npc:1}};colliders.push(N.col);
-  N.step=(dt,t)=>{const night=nightNow(),pd=pDist(N),talking=ACT.kind==='talk'&&ACT.data===N;let hover=.62;
+  N.step=(dt,t)=>{const night=nightNow(),pd=pDist(N),talking=ACT.kind==='talk'&&ACT.data===N;let hover=.62;const lift=DRIVE.on&&rover.g.position.distanceTo(N.g.position)<6;N.col.off=lift||(N.h||0)>1.2;
    if(talking){faceToward(N,astro.position,dt,5);N.st='talk'}
    else if(night){if(N.st!=='sleep'){N.st='home';const r=walk(N,N.pts[0],1.2,dt);if(r==='arrived')N.st='sleep';else if(r==='blocked'){N.dir.copy(N.pts[0]);N.col.dir.copy(N.dir);N.st='sleep'}}}
    else if(N.st==='sleep'){N.st='patrol'}
    if(!talking&&!night){if(pd<5&&!DRIVE.on){N.st='look';faceToward(N,astro.position,dt,4)}else if(N.st==='look'){N.st='patrol'}
     if(N.st==='patrol'){if(N.wait>0)N.wait-=dt;else{const r=walk(N,N.tgt,1.3,dt);if(r==='arrived'){N.wait=2+Math.random()*3;N.tgt=N.pts[Math.floor(Math.random()*N.pts.length)]}else if(r==='blocked')N.tgt=N.pts[Math.floor(Math.random()*N.pts.length)]}}}
-   if(N.st==='sleep')hover=.3;N.h=(N.h??hover)+(hover-(N.h??hover))*Math.min(1,dt*2);
+   if(N.st==='sleep')hover=.3;if(lift)hover=2.6;N.h=(N.h??hover)+(hover-(N.h??hover))*Math.min(1,dt*2);
    orientG(g,N.dir,N.head,N.h+Math.sin(t*2.1)*.05);body.rotation.z=Math.sin(t*1.3)*.05;body.rotation.x=(N.st==='patrol'&&N.wait<=0?.12:0)+Math.sin(t*1.7)*.03;
    N.blinkT-=dt;let f=N.st==='sleep'?'sleep':talking?(BUB.typing&&Math.floor(t*8)%2?'talk':'happy'):N.st==='look'?(pd<2.6?'happy':'idle'):'idle';if(N.blinkT<0){f='blink';if(N.blinkT<-.12)N.blinkT=2+Math.random()*3}if(N.wave>0)f='happy';draw(f);
    N.wave=Math.max(0,N.wave-dt);N.arms.forEach(A=>{let z=A.sd*(.35+Math.sin(t*1.5+A.sd)*.05),x=0;if(N.wave>0&&A.sd>0){z=2.4+Math.sin(t*14)*.35}if(talking&&BUB.typing)x=Math.sin(t*6+A.sd)*.25;A.sh.rotation.z=z;A.sh.rotation.x=x});
@@ -2032,8 +2032,8 @@ const NPCS=(()=>{const list=[];
    if(talking){faceToward(N,astro.position,dt,6);N.st='talk'}
    else if(night){if(N.st!=='sleep'&&!N.hop){N.st='sleep'}curl=1}
    else if(!N.hop){if(N.st==='sleep'||N.st==='talk')N.st='sniff';
-    const sp=pl.vel.length();if(pd<3.5&&(sp>3||jetOn)&&N.st!=='flee'){N.st='flee';N.flee=3}
-    if(N.st==='flee'){const away=tangent(N.g.position.clone().sub(astro.position),N.dir).normalize();const to=N.dir.clone().multiplyScalar(R).addScaledVector(away,1.6).normalize();if(walkable(to,N.col,.2)){startHop(to,true)}N.flee--;if(N.flee<=0){N.st='sniff';N.wait=2}}
+    const sp=pl.vel.length(),rv=DRIVE.on&&Math.abs(rover.v||0)>.5&&rover.g.position.distanceTo(N.g.position)<5;if(((pd<3.5&&(sp>3||jetOn))||rv)&&N.st!=='flee'){N.st='flee';N.flee=3}
+    if(N.st==='flee'){const away=tangent(N.g.position.clone().sub(DRIVE.on?rover.g.position:astro.position),N.dir).normalize();const to=N.dir.clone().multiplyScalar(R).addScaledVector(away,1.6).normalize();if(walkable(to,N.col,.2)){startHop(to,true)}N.flee--;if(N.flee<=0){N.st='sniff';N.wait=2}}
     else if(pd<4&&!DRIVE.on){N.st='look';faceToward(N,astro.position,dt,5)}
     else{if(N.st==='look')N.st='sniff';N.wait-=dt;if(N.wait<0){const tg=pickNear(N.dir,2.6,d=>N.beach.length?angDist(d,N.anchor)*R<12&&walkable(d,N.col,.25)&&groundH(d)>SEA+.06:walkable(d,N.col,.25));if(tg){startHop(tg);N.wait=Math.random()<.6?.15:1+Math.random()*2.5}else N.wait=1}}}
    N.curl=(N.curl||0)+(curl-(N.curl||0))*Math.min(1,dt*2);orientG(g,N.dir,N.head,lift);
@@ -2065,7 +2065,7 @@ addEventListener('keydown',e=>{if(e.repeat||mode!=='play')return;if(ACT.kind==='
 const clock=new THREE.Clock();let t=0,nearS=null;const _v=new V3(),_w=new V3(),camPos=new V3(),camLook=new V3(),pvPos=new V3(),pvLook=new V3();
 const SUN0=new V3(.6,.55,.58).normalize();
 renderer.compile(scene,camera);$('load').style.opacity=0;
-let bumpCD=0;function collide(){const u=up();if(!DRIVE.on){const d=angDist(u,rover.d)*R;if(d<1.6){const away=tangent(u.clone().sub(rover.d),u);pl.p.applyAxisAngle(new V3().crossVectors(u,away).normalize(),(1.6-d)/R)}}bumpCD-=1/60;for(const c of colliders){if(c.rock)continue;if(c.box){const pv=boxPush(c,pl.p.clone().normalize(),.35);if(pv){pl.p.add(pv);pl.p.setLength(R)}continue}const d=angDist(u,c.dir)*R;if(d<c.r+.35){if(c.tree&&bumpCD<=0&&pl.vel.length()>1.5){bumpCD=.8;LIFE.leaves(c.dir,c.tree*1.2)}const away=tangent(u.clone().sub(c.dir.clone().multiplyScalar(u.dot(c.dir))),c.dir);const push=(c.r+.35-d)/R;const n=u.clone().applyAxisAngle(new V3().crossVectors(c.dir,u).normalize(),push);if(isFinite(n.x))pl.p.copy(n.multiplyScalar(pl.p.length()))}}}
+let bumpCD=0;function collide(){const u=up();if(!DRIVE.on){const d=angDist(u,rover.d)*R;if(d<1.6){const away=tangent(u.clone().sub(rover.d),u);pl.p.applyAxisAngle(new V3().crossVectors(u,away).normalize(),(1.6-d)/R)}}bumpCD-=1/60;for(const c of colliders){if(c.off)continue;if(c.rock)continue;if(c.box){const pv=boxPush(c,pl.p.clone().normalize(),.35);if(pv){pl.p.add(pv);pl.p.setLength(R)}continue}const d=angDist(u,c.dir)*R;if(d<c.r+.35){if(c.tree&&bumpCD<=0&&pl.vel.length()>1.5){bumpCD=.8;LIFE.leaves(c.dir,c.tree*1.2)}const away=tangent(u.clone().sub(c.dir.clone().multiplyScalar(u.dot(c.dir))),c.dir);const push=(c.r+.35-d)/R;const n=u.clone().applyAxisAngle(new V3().crossVectors(c.dir,u).normalize(),push);if(isFinite(n.x))pl.p.copy(n.multiplyScalar(pl.p.length()))}}}
 function frame(){requestAnimationFrame(frame);const rawDt=clock.getDelta();const dt=Math.min(rawDt,.05);t+=dt;watchQ(rawDt);stepAct(dt);stepBugs(dt);NPCS.step(dt);if(inside&&mode==='inside'){const sp=nearSpot();if(ACT.kind==='sit'){prompt.hidden=false;prompt.textContent='E · Stand up'}else if(sp&&!ACT.kind){prompt.hidden=false;const tx='E · '+sp.label;if(prompt.textContent!==tx)prompt.textContent=tx}else if(!openS)prompt.hidden=true;const si=Math.floor(pl.walk/Math.PI);if(si!==ACT.si&&inVel.length()>.6){ACT.si=si;footstep('wood')}}
  for(const f of anim)f(t);if(exitCool>0)exitCool-=dt;
  bloom.strength=mode==='inside'?.25:.45;
@@ -2082,7 +2082,7 @@ function frame(){requestAnimationFrame(frame);const rawDt=clock.getDelta();const
  stepRover(dt,DRIVE.on?ix:0,DRIVE.on?iz:0);
  if(DRIVE.on){pl.p.copy(rover.d).multiplyScalar(R);pl.fwd.copy(rover.f);pl.vel.set(0,0,0);pl.y=0;pl.vy=0;pl.ground=true;cam.fwd.lerp(rover.f,1-Math.exp(-2.2*dt));tangent(cam.fwd,u);ix=iz=0}
  else if(target){if(via&&angDist(u,via)*R<1.2)via=null;const goal=(via||target.door).clone();const toward=tangent(goal.clone().sub(u.clone().multiplyScalar(goal.dot(u))),u);const dist=angDist(u,goal)*R;
-  for(const c of colliders){if(c.rock||(c.r<.5&&!c.prop))continue;const dc=angDist(u,c.dir)*R;if(dc>c.r+2.6||angDist(goal,c.dir)*R<c.r+.8||dist<dc-c.r)continue;const tc=tangent(c.dir.clone().sub(u.clone().multiplyScalar(c.dir.dot(u))),u);const ahead=toward.dot(tc);if(ahead<.05)continue;
+  for(const c of colliders){if(c.off)continue;if(c.rock||(c.r<.5&&!c.prop))continue;const dc=angDist(u,c.dir)*R;if(dc>c.r+2.6||angDist(goal,c.dir)*R<c.r+.8||dist<dc-c.r)continue;const tc=tangent(c.dir.clone().sub(u.clone().multiplyScalar(c.dir.dot(u))),u);const ahead=toward.dot(tc);if(ahead<.05)continue;
    const side=new V3().crossVectors(u,tc).normalize();if(side.dot(toward)<0)side.negate();const w=THREE.MathUtils.clamp(1-(dc-c.r-.35)/2.2,0,1)*(.4+ahead)*1.8;toward.addScaledVector(side,w).addScaledVector(tc,-w*.35)}
   toward.normalize();
   if(dist<.35&&!via){pl.vel.set(0,0,0);const s=target;target=null;enter(s);pl.fwd.copy(tangent(s.dir.clone().sub(u.clone().multiplyScalar(s.dir.dot(u))),u))}else{move.copy(toward).multiplyScalar(Math.min(1,dist/1.2+.35));
@@ -2145,7 +2145,7 @@ function frame(){requestAnimationFrame(frame);const rawDt=clock.getDelta();const
   {// spring arm: bushes between the astronaut and the camera pull the camera in front of them
    const sd=_c2.copy(playPos).sub(head),L=sd.length();sd.divideScalar(L);for(const o of CAM_OCC){const oc=_c3.copy(o.c).sub(head);const tc=oc.dot(sd);if(tc<-o.r||tc>L+o.r)continue;const d2=oc.lengthSq()-tc*tc,rr=(o.r+.25)**2;if(d2>rr)continue;const th=tc-Math.sqrt(rr-d2);if(th<.6)continue;ok=Math.min(ok,Math.max(.3,th/L))}}
   camK+=(ok-camK)*(ok<camK?1-Math.exp(-18*dt):1-Math.exp(-2.5*dt));playPos.lerpVectors(head,playPos,camK);if(camK<.75)playPos.addScaledVector(u2,(.75-camK)*2.2);// squeezed: rise and look down over the helmet
-  const cu=_c3.copy(playPos).normalize();for(const c of colliders){const dd=angDist(cu,c.dir)*R,lim=c.tree?c.r+1.7:c.r+.55;if(dd<lim&&playPos.length()-groundH(c.dir)<(c.r>1.2?5.2:3.2)){const away=tangent(cu.clone().sub(c.dir),cu);if(away.lengthSq()<1e-6)continue;playPos.applyAxisAngle(new V3().crossVectors(cu,away).normalize(),(lim-dd)/R);cu.copy(playPos).normalize()}}
+  const cu=_c3.copy(playPos).normalize();for(const c of colliders){if(c.off)continue;const dd=angDist(cu,c.dir)*R,lim=c.tree?c.r+1.7:c.r+.55;if(dd<lim&&playPos.length()-groundH(c.dir)<(c.r>1.2?5.2:3.2)){const away=tangent(cu.clone().sub(c.dir),cu);if(away.lengthSq()<1e-6)continue;playPos.applyAxisAngle(new V3().crossVectors(cu,away).normalize(),(lim-dd)/R);cu.copy(playPos).normalize()}}
   if(!DRIVE.on){const rd=angDist(cu,rover.d)*R;if(rd<1.9&&playPos.length()-groundH(rover.d)<2.6){const away=tangent(cu.clone().sub(rover.d),cu);playPos.applyAxisAngle(new V3().crossVectors(cu,away).normalize(),(1.9-rd)/R)}}
   const gq=groundH(_c3.copy(playPos).normalize())+.5;if(playPos.length()<gq)playPos.setLength(gq)}
  const playLook=_w.copy(camBase).addScaledVector(u2,1.4+(pl.y-camY)*.5).addScaledVector(cam.fwd,1.5);
