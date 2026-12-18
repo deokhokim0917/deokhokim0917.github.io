@@ -12,7 +12,7 @@ async def main():
       await pg.screenshot(path=f'md_{n}.jpg',type='jpeg',quality=88);st.append(n+':'+str(await pg.evaluate('__t.mdl')))
     await pg.keyboard.down('KeyS');await asyncio.sleep(2.5);await pg.keyboard.up('KeyS');await pg.keyboard.down('KeyW');await asyncio.sleep(.25);await pg.keyboard.up('KeyW')
     await pg.evaluate('__t.cam(4.4,.18)');await asyncio.sleep(3);await shot('idle')
-    await pg.evaluate('__t.ra.idleT=6.2');await asyncio.sleep(2.5);await shot('wave')
+    await pg.keyboard.press('Digit1');await asyncio.sleep(1.5);await shot('wave')
     await pg.keyboard.down('KeyD');await asyncio.sleep(1.2);await shot('walk')
     await pg.keyboard.down('ShiftLeft');await asyncio.sleep(1.2);await shot('run');await pg.keyboard.up('ShiftLeft');await pg.keyboard.up('KeyD')
     await asyncio.sleep(1.5);await pg.keyboard.press('Space');await asyncio.sleep(.3);await shot('jump')

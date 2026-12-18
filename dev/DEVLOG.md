@@ -151,3 +151,34 @@ Deokho's feedback: it's in space, so why butterflies and birds? The car is slow 
 **Tests**: full regression passes. err, fruit, bugs (shyness retuned), fishing, weather, grav, mdl (walk now plays **Walk**; before it was `walk:Run`), ow, drive, actions, climb (rover rolls over the rock at the new speeds) and rooms (all 4).
 
 **Not yet verified on the GPU**: the browser pane was throttled (the window was behind others). Rover feel at 12 m/s still needs a real-speed drive.
+
+## Day 8 — Dec 18 · Motion v2
+**Why motion felt weird (diagnosis first)**
+- Velocity was blended straight toward the input. Reversing slid the astronaut to a stop and snapped the body around, with no facing, turn rate or pivot.
+- Standing still played the Wave clip every 17 s (waving at nobody).
+- No foot placement: on slopes one foot floated and the other sank into the hill.
+- Landings had a clip but no weight, and the jetpack looped "jump idle".
+
+**Built**
+- **Facing-based locomotion (third person).** The body turns toward the input at a limited rate: 12 rad/s from standing, 9 when walking, 6.5 when running. Speed builds only along where you face. Input far behind you means stop and pivot, then go. Acceleration is gentle from a standstill, braking is firm (15 m/s²). Turning on the spot plays small Walk steps. First person keeps camera-relative strafing.
+- **Weight.** The body leans into acceleration and rocks back when stopping (from the measured acceleration). Landing gives a squash and stretch scaled by impact speed, plus a footstep thump and a dust ring on hard landings.
+- **Idle life.** No more waving at nobody. After 4 s standing still, a small beat every 6–10 s: glance around, check the wrist panel, or stretch.
+- **Head-look.** The neck (and a little of the torso) turns toward nearby bugs, the rover or a tree in reach, smoothed and within neck limits. A world-axis bone rotation keeps the animation underneath.
+- **Feet on slopes.** Exact two-bone IK (knee placed from the bone lengths, pole on the side it already bends). The hips drop so the lower foot can reach, and each foot is planted on the ground under it. It fades out above a jog. (The first try reused the arm helper and bent straight legs into a crouch, so I replaced it.)
+- **Jetpack pose.** Arms out for balance, legs together trailing back, blended in and out.
+- **Camera.** Crystals, boulders and other large obstacles now also pull the camera in front of them.
+
+**Tests**: new dev/tests/motion.py:
+- Turning from standstill: speed 0 → 2.1 with Walk steps during the turn.
+- Reversing: speed held at 0 through the pivot, then walking away.
+- Stopping: lean −0.10.
+- Idle beats wrist, stretch and look all play.
+- Jetpack: pose weight 0.88.
+- Hard landing: squash 0.95.
+- Slope 0.74: feet planted at +0.16 / −0.22 m.
+- Head turns 0.51 rad toward a bug at the side.
+
+Photos: slope with IK off vs on (one foot sinking vs both planted).
+Full regression passes: err, motion, fruit, bugs, fishing, weather, grav, mdl (the wave check now uses the 1 emote, since idle waving was removed on purpose), ow, drive, actions, climb, tour, view and rooms.
+
+**Not yet**: the feel needs a real-time check on the GPU (the pane was throttled at 0 fps). Indoors still uses the older movement (small rooms, lower priority).
