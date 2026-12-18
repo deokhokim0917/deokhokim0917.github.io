@@ -1955,14 +1955,14 @@ const NPCS=(()=>{const list=[];
   let face='';const draw=(f)=>{if(f===face)return;face=f;fx.fillStyle='#05060a';fx.fillRect(0,0,256,128);fx.strokeStyle=fx.fillStyle='#8ff6ff';fx.shadowColor='#8ff6ff';fx.shadowBlur=14;fx.lineWidth=10;fx.lineCap='round';
    const eye=(x)=>{if(f==='blink'||f==='sleep'){fx.beginPath();fx.moveTo(x-18,66);fx.lineTo(x+18,66);fx.stroke()}else if(f==='happy'){fx.beginPath();fx.arc(x,74,20,Math.PI*1.1,Math.PI*1.9);fx.stroke()}else if(f==='wow'){fx.beginPath();fx.arc(x,62,18,0,7);fx.stroke()}else{fx.beginPath();fx.roundRect(x-15,40,30,48,13);fx.fill()}};
    eye(92);eye(164);if(f==='talk'){fx.lineWidth=6;fx.beginPath();fx.arc(128,96,10,.15*Math.PI,.85*Math.PI);fx.stroke()}if(f==='sleep'){fx.shadowBlur=6;fx.font='bold 22px sans-serif';fx.fillText('z',200,36);fx.font='bold 15px sans-serif';fx.fillText('z',220,20)}ft.needsUpdate=true};draw('idle');
-  const pts=[];for(let k=0;k<8;k++){const e=tangent(new V3(Math.cos(k*.785),.2,Math.sin(k*.785)),HOME);const d=HOME.clone().multiplyScalar(R).addScaledVector(e,6.5+(k%2)*2.5).normalize();if(groundH(d)>SEA+.3&&free(d,.2))pts.push(d)}if(!pts.length)pts.push(HOME.clone());
+  const pts=[];for(let k=0;k<8;k++){const e=tangent(new V3(Math.cos(k*.785),.2,Math.sin(k*.785)),HOME);const d=HOME.clone().multiplyScalar(R).addScaledVector(e,6.5+(k%2)*2.5).normalize();if(groundH(d)>SEA+.3&&free(d,.2)&&angDist(d,rover.g.position.clone().normalize())*R>4.5)pts.push(d)}if(!pts.length)pts.push(HOME.clone());
   const N={id:'pip',name:'Pip',color:'#2aa7b8',g,body,arms,tipM,glowM,jet,draw,pts,dir:pts[0].clone(),head:tangent(randDir(),pts[0]),st:'patrol',tgt:pts[1%pts.length],wait:0,wave:0,blinkT:2,talkH:1.15,
    voice:{type:'square',f0:620,f1:900,dur:.045,vol:.025},col:{dir:pts[0].clone(),r:.45,npc:1}};colliders.push(N.col);
   N.step=(dt,t)=>{const night=nightNow(),pd=pDist(N),talking=ACT.kind==='talk'&&ACT.data===N;let hover=.62;const lift=DRIVE.on&&rover.g.position.distanceTo(N.g.position)<6;N.col.off=lift||(N.h||0)>1.2;
    if(talking){faceToward(N,astro.position,dt,5);N.st='talk'}
    else if(night){if(N.st!=='sleep'){N.st='home';const r=walk(N,N.pts[0],1.2,dt);if(r==='arrived')N.st='sleep';else if(r==='blocked'){N.dir.copy(N.pts[0]);N.col.dir.copy(N.dir);N.st='sleep'}}}
    else if(N.st==='sleep'){N.st='patrol'}
-   if(!talking&&!night){if(pd<5&&!DRIVE.on){N.st='look';faceToward(N,astro.position,dt,4)}else if(N.st==='look'){N.st='patrol'}
+   if(!talking&&!night){if(pd<5&&!DRIVE.on){N.st='look';if(pd<1.9){const away=tangent(N.g.position.clone().sub(astro.position),N.dir).normalize();walk(N,N.dir.clone().multiplyScalar(R).addScaledVector(away,1.2).normalize(),1,dt,6)}faceToward(N,astro.position,dt,4)}else if(N.st==='look'){N.st='patrol'}
     if(N.st==='patrol'){if(N.wait>0)N.wait-=dt;else{const r=walk(N,N.tgt,1.3,dt);if(r==='arrived'){N.wait=2+Math.random()*3;N.tgt=N.pts[Math.floor(Math.random()*N.pts.length)]}else if(r==='blocked')N.tgt=N.pts[Math.floor(Math.random()*N.pts.length)]}}}
    if(N.st==='sleep')hover=.3;if(lift)hover=2.6;N.h=(N.h??hover)+(hover-(N.h??hover))*Math.min(1,dt*2);
    orientG(g,N.dir,N.head,N.h+Math.sin(t*2.1)*.05);body.rotation.z=Math.sin(t*1.3)*.05;body.rotation.x=(N.st==='patrol'&&N.wait<=0?.12:0)+Math.sin(t*1.7)*.03;
@@ -2050,7 +2050,7 @@ const NPCS=(()=>{const list=[];
  const step=(dt)=>{if(mode!=='play')return;for(const N of list)N.step(dt,t);BUB.step(dt)};
  const onWave=()=>{for(const N of list)if(pDist(N)<8&&N.st!=='sleep')N.wave=N.id==='nib'?1.2:1.6};
  return {list,near,step,onWave,pip,moss,nib}})();
-function npcBeatsRover(){const N=NPCS.near(pl.p.clone().normalize());return !!N&&astro.position.distanceTo(N.g.position)<astro.position.distanceTo(rover.g.position)-.3}
+function npcBeatsRover(){const N=NPCS.near(pl.p.clone().normalize());return !!N&&astro.position.distanceTo(N.g.position)<astro.position.distanceTo(rover.g.position)-.8}
 function pickOne(a){return a[Math.floor(Math.random()*a.length)]}
 // speech bubble with typed text and a voice per neighbour
 const TALK={k:0,side:null,last:null};
