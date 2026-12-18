@@ -215,3 +215,15 @@ Full regression passes: err, motion, fruit, bugs, fishing, weather, grav, mdl (t
 Full regression passes: err, npc, fruit, bugs, fishing, weather (the morning-wish check now waits for the message instead of a fixed 4 s), mdl, ow, drive, actions, tour and rooms (all 4).
 
 **Next (Day 10)**: real dialogue with topics. Pip can talk about each of Deokho's projects (a recruiter-friendly way into the résumé). Moss and Nib get small favours.
+
+## Rebuild: everything visible is now modelled in Blender (Dec 18)
+
+Feedback: the buildings, trees and characters were all simple shapes stuck together. So the visible world is being rebuilt as real models, made in Blender from scripts in `dev/blender/`, in an original style for this planet called **Seedpod**: buildings are printed by the colony's 3D printer (ridged regolith shells), topped with a glazed petal cap in one colour per building, with copper fittings, arched doors, amber portholes, leaf-shaped solar panels, lanterns and moss.
+
+- **Buildings (all 5):** Home is an acorn pod with a porch, greenhouse and sprout chimney. The Research Lab is a bulb with a glass crown and a 4-mic array sculpture (the research). The Club Workshop is a pea pod split open with benches and an oscilloscope. The Circuits Classroom is a flower-bud glass dome with lab benches inside. The Advising Office is a sprout tower with a working clock and a notice board with 9 cards (9 advisors).
+- Doors, porch and bench seats, colliders and new wooden sign posts are fitted to the new shapes.
+- **Neighbours:** Pip is now a printed robot like the buildings (glazed cap, copper bezel and a screen face that still shows its expressions). Moss and Nib are native creatures with one-piece smooth bodies. Arms, neck, legs, eyes and ears are separate joints, so all their old behaviour still plays.
+
+**Tests:** err, actions (porch sit, sleep), rooms (all 4 buildings entered through the new doors) and npc (talking, waving, night sleep) pass.
+
+**Next:** trees, bushes, flowers, rocks, crystals and props in the same style.
