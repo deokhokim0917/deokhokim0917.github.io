@@ -99,3 +99,24 @@ First person in open ground and looking down. Wading, then swimming in a lake (3
 **Tests**: dev/tests/fruit.py covers the shake prompt, three plums falling and landing, walking to and picking each (pockets plum:3), shaking the empty tree (correct message), the pockets UI, eating (boost 120 s, fuel 1.1 → 2.42), and dropping (back on the ground, pick-up prompt). No errors.
 
 **Own feedback / next**: by a tree you mostly see its canopy. A proper fix is fading foliage near the camera (shader dither), which is worth doing in the visuals week. GPU check pending; the pane was hidden.
+
+## Day 6 — Dec 17 · Weather + ambience
+**Built**
+- Weather that changes on its own: clear, cloudy, rain and storm (weights 50/25/17/8, each lasting 1–4 min). The first ~3 min are always clear so new visitors see the planet at its best. Changes ease in over ~10 s.
+- What changes with the weather:
+  - The sky dome greys (new `over` uniform), the sun dims, fog closes in during rain, and the final colour grade desaturates, darkens and cools the image. That grade change matters most, because most outdoor light comes from the environment map, which ignores the sun's intensity.
+  - The fair clouds go grey and dark storm clouds fade in. Wind makes grass and trees sway harder (new `uWA` uniform in the sway shader).
+- Rain: 5,000 streak quads in a box that follows the camera, wrapped in the shader, a fixed ~1.6 px wide and slanted by wind. Rain ripples land on water and ground (70 instanced additive rings), and the ground goes darker and shinier while wet, then dries slowly.
+- Storms: jagged lightning bolts 45–95 m away with a sky and screen flash that flickers, and thunder delayed by distance.
+- A rainbow appears opposite the sun after daytime rain (not at night).
+- Meteor-shower nights (30% of clear nights): streaks cross the part of the sky you're looking at. Press 1 (wave) while one is visible to make a wish, and next morning star shards wash up on the beach near home.
+- Ambience, all synthesised: wind (with gusts), rain (muffled indoors), waves near the shore, birds by day in fair weather, crickets at night, and thunder.
+- Gameplay links: daytime bugs hide in rain, and fish bite ~40% sooner.
+
+**Bugs fixed while testing**: the rain didn't draw because the single-sided streak quads faced away from the camera, so the GPU culled them. A reversed `smoothstep` in the rain fade was undefined behaviour. I also rewrote all 6 reversed `smoothstep` calls in the shaders into the safe form. The first rain was 1 px lines (invisible), then world-width quads (thick bars near the camera), and is now pixel-width streaks.
+
+**Tests**: dev/tests/weather.py checks every state's values, a lightning flash, the rainbow, a meteor wish and the morning, with screenshots and no errors. GPU (RTX 5060): rain at 60 fps and a meteor visible in the night sky. Also verified on the GPU at real speed for the first time: net catches (monarch, beetle, ladybird) and the tree shake (3 plums picked).
+
+**Fix (Dec 18)**: F chose the net whenever any bug was within 7 m, so standing at the shore near dragonflies could stop you fishing. Now with water ahead you get the rod unless a bug is within 3.5 m. Full regression passes (err, fruit, bugs, fishing, grav, mdl, ow, actions, weather, rooms).
+
+**Own feedback / next**: sounds aren't checked by ear (I can't hear). Rain falls through roofs and the tree canopy (no occlusion), which is fine for now.
