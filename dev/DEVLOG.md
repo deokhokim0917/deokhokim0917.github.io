@@ -120,3 +120,34 @@ First person in open ground and looking down. Wading, then swimming in a lake (3
 **Fix (Dec 18)**: F chose the net whenever any bug was within 7 m, so standing at the shore near dragonflies could stop you fishing. Now with water ahead you get the rod unless a bug is within 3.5 m. Full regression passes (err, fruit, bugs, fishing, grav, mdl, ow, actions, weather, rooms).
 
 **Own feedback / next**: sounds aren't checked by ear (I can't hear). Rain falls through roofs and the tree canopy (no occlusion), which is fine for now.
+
+## Day 7 — Dec 18 · Polish and coherence
+Deokho's feedback: it's in space, so why butterflies and birds? The car is slow but walking is fast, and motion is confusing. Think it through and make it a real game.
+
+**Thought through first: dev/DESIGN.md (the design bible)**
+- Fiction: the plants were seeded from the ship's vault, and the animals are native and alien. No Earth animals.
+- Four pillars, one speed table, the sound palette, HUD rules, and an honest list of the gaps before a store page.
+
+**Speeds, measured instead of guessed**
+- Before: walking was 5 m/s (a jog) and played the *Run* clip above 3.4 m/s, so the astronaut was always running. The rover topped out at 6.2 m/s with 2.6 m/s² acceleration, slower than the player.
+- I measured each clip's planted-foot speed in the browser: Walk 2.105 and Run 7.398 model units/s. At our world scale (0.684) that's 1.44 and 5.06 m/s.
+- New `SPEED` table: walk 2.1 (Walk clip at ~1.3×), Shift run 5.0 (Run clip at ~1.0×), sneak 1.05, wade 1.6, swim 1.4. The rover does 12 m/s with stronger acceleration and braking and calmer steering at speed.
+- Clip playback rate is now speed ÷ authored foot speed, so the feet don't slide. Bug shyness was retuned to the new speeds.
+- Footsteps (sound, dust, prints) now fire on the clip's measured foot contacts (Walk 54% / 98%, Run 17% / 63%) instead of a distance counter.
+
+**Alien fauna**
+- Butterflies → **skyflutters**: see-through membrane wings, glowing veins and rims (emissive map, so bloom picks them up), trailing ribbon tails and a glossy glowing body. Renamed to Sunset Flutter, Nebula Glider, Comet Tail and Dreamwing (save ids unchanged). The journal portraits match.
+- The gull flock → **puffs**: nine floating jelly-balloons with a pulsing bell, a glowing core that's brighter at night, six swaying tendrils and little eyes. They drift in a flock above the village.
+- Birdsong → puff calls (a soft rising two-note "hoo-wee", panned to where the flock is). Crickets → glassy night chimes with bell-like inharmonic partials.
+- Ladybird → Starspot Beetle, Dragonfly → Orbit Darter.
+
+**HUD**
+- One short help line ("WASD move · Shift run · Space jump · E interact · H all controls").
+- A Controls card on H (Move / Do things / Menus / Express / Rover) and a small "H · Controls" chip.
+- All prompts now read "Key · Verb the thing" ("E · Enter Home" instead of "Press E · Enter Home").
+
+**Roadmap**: Day 8 is now Motion v2 (turns, starts and stops, landing, idles, foot IK). Neighbours must fit the fiction (a helper robot and native creatures). Day 11 gives collecting a purpose (a printer and a museum shelf).
+
+**Tests**: full regression passes. err, fruit, bugs (shyness retuned), fishing, weather, grav, mdl (walk now plays **Walk**; before it was `walk:Run`), ow, drive, actions, climb (rover rolls over the rock at the new speeds) and rooms (all 4).
+
+**Not yet verified on the GPU**: the browser pane was throttled (the window was behind others). Rover feel at 12 m/s still needs a real-speed drive.
