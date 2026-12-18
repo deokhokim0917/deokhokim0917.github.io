@@ -182,3 +182,36 @@ Photos: slope with IK off vs on (one foot sinking vs both planted).
 Full regression passes: err, motion, fruit, bugs, fishing, weather, grav, mdl (the wave check now uses the 1 emote, since idle waving was removed on purpose), ow, drive, actions, climb, tour, view and rooms.
 
 **Not yet**: the feel needs a real-time check on the GPU (the pane was throttled at 0 fps). Indoors still uses the older movement (small rooms, lower priority).
+
+## Day 9 — Dec 18 · Neighbours
+**Built: three original residents that fit DESIGN.md (no Earth animals)**
+- **Pip**, the helper robot. A glossy white hover body with an orange ring, ear discs, antenna and little arms. Its screen face is a canvas texture with eye expressions (idle, blink, happy, wow, talk, sleep). A hover thruster glows underneath.
+  - It patrols points around home (keeping off the rover's parking spot) and turns to look at you within 5 m.
+  - If you're closer than 1.9 m and not talking, it drifts back while still facing you.
+  - It flies home and parks at night ("zz").
+  - When you drive the rover near it, it **rises to 2.6 m** and its collider switches off, so the rover passes underneath.
+- **Moss**, a native grazer.
+  - Its mossy shell has vertex-noise colour and bumps, a rim, and cyan crystals that glow brighter at night. Lavender skin, a long neck, a face with cheeks, and glowing eye stalks.
+  - It walks on six legs in a tripod gait, grazes with its neck down and a slow munch, and lifts its head to look at you.
+  - At night it lies down with its legs tucked.
+- **Nib**, a native hopper.
+  - A fuzzy mint-to-peach body (sheen), big glossy eyes, long ears with glowing bulbs and a glowing tail pom.
+  - It hops in arcs with squash on landing, sniffs and perks its ears at you, and curls up asleep at night.
+  - It flees (fast hops) from running, the jetpack, or a rover driving nearby.
+- **Talking (E):**
+  - A cream speech bubble in each neighbour's colour follows their head, with the text typed out and a voice per neighbour: Pip square-wave blips, Moss low sine hums, Nib quick triangle chirps.
+  - First-meeting lines are remembered (saved when the introduction starts), then varied lines that depend on weather, night, and even how many shells are in your pockets.
+  - A **conversation camera** eases to a side shot that frames you both, and your head turns to the neighbour.
+- **Waving (1)** near them: Pip waves back, Moss nods, Nib bounces.
+- **E priority:** a neighbour beats the rover only when clearly closer (by 0.8 m).
+- **Rover:** it now parks facing the clearest open direction. On the GPU it went straight into the park bench, which felt broken. A test hook now reports what blocks the rover.
+
+**GPU (RTX 5060, real time)**: talked to Nib with the conversation camera framing both. Rover 0 → 8.3 m/s in about 2 s on open ground and brakes to −3.7. Pip lifts over the rover. Moss checked in game.
+
+**Bugs fixed while testing**: backing away and looking at you fought each other (fixed with a drift-without-turning slide). The rover blocked by Pip. Pressing E at the rover talked to Pip. The bubble overlapped the hint bar. A declaration-order crash caught before shipping.
+
+**Tests**: new dev/tests/npc.py covers placement, all three conversations (prompt, intro lines, close), a second visit, the wave reaction and night sleep, plus close-up photos via `__t.snapNPC`.
+
+Full regression passes: err, npc, fruit, bugs, fishing, weather (the morning-wish check now waits for the message instead of a fixed 4 s), mdl, ow, drive, actions, tour and rooms (all 4).
+
+**Next (Day 10)**: real dialogue with topics. Pip can talk about each of Deokho's projects (a recruiter-friendly way into the résumé). Moss and Nib get small favours.

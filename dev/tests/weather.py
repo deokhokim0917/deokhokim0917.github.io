@@ -20,7 +20,11 @@ async def main():
     await pg.evaluate('__t.meteorShower()');await asyncio.sleep(.5);await pg.screenshot(path='w_meteor.jpg',type='jpeg',quality=85)
     print('wish',await pg.evaluate('__t.wishNow()'),await pg.evaluate("document.getElementById('toast').textContent"),await W())
     shards0=await pg.evaluate("__t.inv")
-    await pg.evaluate('__t.fpv(0)');await pg.evaluate('__t.setDay(.2695)');await asyncio.sleep(4);print('morning toast:',await pg.evaluate("document.getElementById('toast').textContent"))
+    await pg.evaluate('__t.fpv(0)');await pg.evaluate('__t.setDay(.2695)')
+    for i in range(40):
+      await asyncio.sleep(.5)
+      if 'came true' in await pg.evaluate("document.getElementById('toast').textContent"):break
+    print('morning toast:',await pg.evaluate("document.getElementById('toast').textContent"))
     print('\n'.join(errs) or 'no errors');await b.close()
 try: asyncio.run(main())
 finally: srv.kill()
